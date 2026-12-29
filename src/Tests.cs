@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Local unit tests only. No Android device and no permission changes are involved.
+using System;
+using System.Linq;
+using Android.App;
+using Android.Content;
+using Android.Content.PM;
+using Microsoft.Maui.ApplicationModel;
+using H = MelonLoader.Installer.App.Utils.AndroidPermissionHandler;
+namespace Android.Content.PM { public enum Permission { Denied=-1, Granted=0 } }
+namespace Android.Content {
+    public class Context {
+        public string PackageName => "local.island.a10.lemoninstallerapp";
+        public void StartActivity(Intent target) { T.intent = target; }
+    }
+    public enum ActivityFlags { NewTask=268435456 }
+    public class Intent {
+        public string action; public Android.Net.Uri uri;
+        public Intent(string a, Android.Net.Uri u){action=a; uri=u;}
+        public Intent AddFlags(ActivityFlags f) {return this;}
+    }
+}
+namespace Android.Net {
+    public class Uri {
+        public string data;
+        public static Uri Parse(string text){return new Uri{data=text};}
+    }
+}
+namespace Android.App { public class Activity:Context {} }
+namespace Android.OS {
+    public enum BuildVersionCodes { Q=29, R=30 }
+    public static class Build { public static class VERSION {
+        public static BuildVersionCodes SdkInt => (BuildVersionCodes)T.api;
+    }}
+    public static class Environment { public static bool IsExternalStorageManager {
+        get {
+            if(T.api<30) throw new MissingMethodException("No isExternalStorageManager API below 30");
+            return T.manager;
+        }
+    }}
+}
+namespace AndroidX.Core.Content {
+    public static class ContextCompat {
+        public static Permission CheckSelfPermission(Context c,string name){
+            if(c==null || T.api>=30 || (name!=T.read && name!=T.write)) throw new Exception("unexpected check");
+            return ((name==T.read ? 1 : 2) & T.grants)!=0 ? Permission.Granted : Permission.Denied;
+        }
+    }
+}
+namespace AndroidX.Core.App {
+    public static class ActivityCompat {
+        public static void RequestPermissions(Activity a,string[] names,int id){
+            if(a==null||id!=6179||T.api>=30) throw new Exception("unexpected permission request");
+            T.request=names;
+        }
+    }
+}
+namespace Microsoft.Maui.ApplicationModel { public static class Platform { public static Activity CurrentActivity {get;set;} } }
+static class T {
+    internal const string read="android.permission.READ_EXTERNAL_STORAGE",write="android.permission.WRITE_EXTERNAL_STORAGE";
+    internal static int api,grants,count;
+    internal static bool manager;
+    internal static Intent intent;
+    internal static string[] request;
+    static void Check(bool value){if(!value)throw new Exception("failed test "+count); count++;}
+    public static void Main(){
+        foreach(int level in new[]{27,28,29,30,31,33,34,35}){
+            api=level;
+            intent=null;request=null;
+            Platform.CurrentActivity=null;
+            Check(!H.HasAccessToAllFiles()); H.TryGetAccessToAllFiles(); Check(request==null&&intent==null);
+            Platform.CurrentActivity=new Activity();
+            if(level<30){
+                bool thrown=false;
+                try{_ = Android.OS.Environment.IsExternalStorageManager;}catch(MissingMethodException){thrown=true;}
+                Check(thrown);
+            }
+            foreach(bool m in new[]{false,true}) {
+                manager=m;
+                for(grants=0;grants<=3;grants++){
+                    request=null;intent=null;
+                    Check(H.HasAccessToAllFiles()==(level<30?grants==3:manager));
+                    Check(request==null&&intent==null);
+                    H.TryGetAccessToAllFiles();
+                    if(level<30) Check(intent==null&&request.SequenceEqual(new[]{read,write}));
+                    else Check(request==null&&intent.action=="android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION"
+                               &&intent.uri.data=="package:local.island.a10.lemoninstallerapp");
+                }
+            }
+            Console.WriteLine("PASS simulated API "+level);
+        }
+        Console.WriteLine(count+" permission assertions passed, using test doubles.");
+    }
+}

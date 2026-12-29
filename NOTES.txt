@@ -1,0 +1,10 @@
+LemonLoader A10 Local  |  2026-12-29  |  兼容性测试版
+此为非官方本地构建，原项目为 LemonLoader/MelonLoaderInstaller，按 GPLv3 分发。
+上游安装器来自 https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1
+对应源码参考 https://github.com/LemonLoader/MelonLoaderInstaller/tree/39cddc6e6d4c736d5210f1e7ea15c89d09963c5f
+修改了 Android 10 的存储权限检查与请求、权限页说明、应用标识和签名。没有改动游戏或补丁引擎。
+不包含游戏，不是联机助手。包名 local.island.a10.lemoninstallerapp，与原安装器可同时保留。两者可能使用同一个公共工作目录，请勿同时执行操作。
+本次只测试能否进入权限页或应用列表。看到界面就可以停止。不要点击 Patch，不要卸载游戏。
+手机端 Patch 会清除游戏应用数据。请先备份存档、OBB 等文件并确认恢复可行。
+如出现 Connection Error，说明安装器尝试获取 GitHub 上的应用提示文件失败。该联网逻辑仍与上游一致。
+未经华为 nova 7 SE 实机验证，不能保证能够运行或加载游戏。无任何担保。

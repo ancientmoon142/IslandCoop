@@ -1,0 +1,8 @@
+.signing/
+work/
+tools/
+*.apk
+*.dll
+*.runtimeconfig.json
+*.zip
+**/__pycache__/
