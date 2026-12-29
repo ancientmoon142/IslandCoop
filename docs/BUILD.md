@@ -58,7 +58,7 @@ bash Phone/build.sh
 bash tools/check.sh --phone
 ```
 
-该命令包含框架内置的 Android .NET 8.0.6 运行库和助手 ART 测试。设置 `COOP_EXTERNAL=1` 后，还会在下载目录创建一次性测试目录并校验共享存储。测试不会写入实际游戏目录。检查日志保存在 .local/check 内，请只公开脱敏摘要。
+该命令包含框架内置的 Android .NET 8.0.6 运行库、助手 ART 测试以及 APK 模组的四进程模拟菜单联机。请先退出游戏，保留回环端口 41835 可用。设置 `COOP_EXTERNAL=1` 后，还会在下载目录创建一次性测试目录并校验共享存储。测试不会写入实际游戏目录。检查日志保存在 .local/check 内，请只公开脱敏摘要。
 
 ## 测试数据与可重复构建
 

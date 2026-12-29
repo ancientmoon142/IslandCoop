@@ -133,6 +133,7 @@ public sealed class Camp
                 arriving.Remove(key);
         }
     }
+    internal bool HasReservations => data.Entries.Values.Any(entry => entry.State == Result.Held);
     public Guid World => data.World;
     public Camp(string? file = null)
     {

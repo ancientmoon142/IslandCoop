@@ -4,9 +4,11 @@ IslandCoop 是非官方项目。项目原创程序由 IslandCoop contributors �
 
 ## 外部运行环境
 
-- *Card Survival: Tropical Island* 及其名称、商标、美术、文字、游戏实现和资源由各自权利人拥有。用户自行取得授权副本。仓库仅含互操作所需的接口名称、标识、检查和独立编写的测试替身。
-- [LemonLoader 0.6.5.1](https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1) 的项目许可证见[上游 Apache-2.0 文本](https://github.com/LemonLoader/MelonLoader/blob/0.6.5.1/LICENSE.md)。该框架和它的捆绑组件须另行取得，分别适用原许可。项目引用 MelonLoader，并在测试时解析 0Harmony 与 AssetRipper.VersionUtilities。
-- [.NET 8](https://github.com/dotnet/runtime/blob/v8.0.6/LICENSE.TXT) 及外部框架提供的原生依赖使用其各自许可。本项目的 DLL 依赖框架提供的运行库。
+  *Card Survival: Tropical Island* 及其名称、商标、美术、文字、游戏实现和资源由各自权利人拥有。用户自行取得授权副本。仓库仅含互操作所需的接口名称、标识、检查和独立编写的测试替身。
+
+  [LemonLoader 0.6.5.1](https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1) 的项目许可证见[上游 Apache-2.0 文本](https://github.com/LemonLoader/MelonLoader/blob/0.6.5.1/LICENSE.md)。该框架和它的捆绑组件须另行取得，分别适用原许可。项目引用 MelonLoader，并在测试时解析 0Harmony 与 AssetRipper.VersionUtilities。
+
+  [.NET 8](https://github.com/dotnet/runtime/blob/v8.0.6/LICENSE.TXT) 及外部框架提供的原生依赖使用其各自许可。本项目的 DLL 依赖框架提供的运行库。
 
 ## 构建与测试工具
 

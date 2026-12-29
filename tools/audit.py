@@ -27,6 +27,7 @@ REQUIRED = {
     "docs/PROTOCOL.md", "docs/LOADER.md", "docs/BUILD.md", "docs/SIGNING-CERT.crt",
     "docs/acceptance.json", "loader/Loader/Loader.cs", "Mod/Plugin.cs", "Mod/Transport.cs",
     "Phone/AndroidManifest.xml", "Phone/src/Install.java", "Phone/build.sh",
+    "Test/LeaveGuard.cs", "Test/GameFlow.cs", "Test/RandomTimeline.cs", "tools/test_flow.py", "tools/test_distribution.py",
     "tools/check.sh", "tools/release.sh", "tools/pack.py", "tools/verify_release.py",
     "run.sh", "test-mobile.sh", "test-deploy.sh", "test-four.sh", "prepare.sh", "deploy.sh",
     "快速开始.txt", "使用说明.txt",
@@ -60,6 +61,7 @@ def audit_path(name, content):
             not path.name.startswith(("order-", "camp-")), f"Player data in archive: {name}")
     require(len(content) < 768 * 1024 and b"\x00" not in content, f"Large or binary source: {name}")
     text = content.decode("utf-8")
+    require(not any(chr(c) in text for c in (0x2022, 0x00B7)), f"Unexpected dot separator in {name}")
     require(text.endswith("\n"), f"Missing final newline: {name}")
     require(not re.search(r"-----BEGIN [A-Z ]*PRIVATE KEY-----", text), f"Key material in {name}")
     if path.suffix in {".cs", ".java", ".sh", ".py"}:

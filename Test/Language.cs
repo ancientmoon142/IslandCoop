@@ -74,6 +74,11 @@ public static partial class Tests
             Ok(gm.AllCards.Count == 0 && GameLoad.Instance.Writes == 1, "Chinese transfer confirmation invokes one saved transfer");
             Press("队伍");
             Press("离开");
+            Ok(s.Active, "one tap cannot close a room on other survivors");
+            Press("留在房间");
+            Ok(s.Active, "host cancels shutdown");
+            Press("离开");
+            Press("确认离开");
             Press("EN");
             Press("Hide Co-op");
             Ok(!s.Active && !s.Visible, "Chinese panel closes and switches back");

@@ -182,6 +182,24 @@ public static partial class Tests
     }
     public static async Task Main(string[] args)
     {
+        try
+        {
+            await Run(args);
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(error);
+            Environment.ExitCode = 1;
+        }
+    }
+
+    static async Task Run(string[] args)
+    {
+        if (args.Length == 3 && args[0] == "flow")
+        {
+            GameFlow.Run(args[1], int.Parse(args[2]));
+            return;
+        }
         if (args.Length == 3 && args[0] == "four")
         {
             FourPlayer(args[1], int.Parse(args[2]));
@@ -189,6 +207,7 @@ public static partial class Tests
         }
         Core();
         ScheduleCases();
+        RandomTimeline.Validate();
         await Network();
         GameTests();
         await Camps();
@@ -199,6 +218,7 @@ public static partial class Tests
         Ordering();
         await SupplyCases();
         await SecureSessions();
+        await LeaveGuardCases();
         Console.WriteLine("COOP_TESTS_PASS " + passes);
     }
     static partial void GameTests();

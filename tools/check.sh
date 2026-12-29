@@ -12,11 +12,11 @@ perform_check() {
     "$@" 2>&1 | tee "$logs/$name.log"
 }
 perform_check source python3 tools/audit.py
+perform_check safeguards python3 tools/test_distribution.py
 perform_check build bash run.sh
 perform_check team bash test-four.sh
 perform_check deploy bash test-deploy.sh
 if [ "${1-}" = --phone ]; then
-    perform_check mobile bash test-mobile.sh
     perform_check dependencies bash Phone/prepare.sh
     perform_check jvm bash Phone/test.sh
     perform_check helper bash Phone/build.sh
@@ -27,5 +27,6 @@ if [ "${1-}" = --phone ]; then
         perform_check game python3 check-apk.py "$CSTI_TEST_APK"
     fi
     perform_check android python3 check-android.py "${game[@]}"
+    perform_check mobile env COOP_FLOW=1 bash test-mobile.sh
 fi
 echo CHECK_SUITE_PASS

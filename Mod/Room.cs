@@ -33,6 +33,19 @@ public sealed class Room
     readonly Guid owner;
     long confirmed;
     bool closed;
+    public LeaveRisk RequestLeave(LeaveRisk accepted)
+    {
+        lock (gate)
+        {
+            // No new reservation may slip between this check and shutdown.
+            if (camp?.HasReservations == true && accepted != LeaveRisk.Transfer)
+                return LeaveRisk.Transfer;
+            if (seats.Count > 1 && accepted is not (LeaveRisk.Team or LeaveRisk.Transfer))
+                return LeaveRisk.Team;
+            closed = true;
+            return LeaveRisk.None;
+        }
+    }
     public void Finish()
     {
         lock (gate)

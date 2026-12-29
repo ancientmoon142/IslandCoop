@@ -10,6 +10,7 @@ public sealed partial class Overlay
     string lastSite = "";
     void Clear()
     {
+        leaveRisk = LeaveRisk.None;
         pendingAction = null;
         expires = 0;
     }

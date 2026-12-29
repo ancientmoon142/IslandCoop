@@ -29,17 +29,20 @@ def check_records(source):
         return text
 
     record("source", "SOURCE_AUDIT_PASS")
-    output = record("build", "CSTI_SELFTEST_PASS", "COOP_TESTS_PASS")
+    record("safeguards", "SOURCE_GUARDS_PASS")
+    output = record("build", "CSTI_SELFTEST_PASS", "COOP_TESTS_PASS",
+                    "RANDOM_TIME_PASS 250 full rooms", "FULL_CJK_FRAME_PASS")
     require(output.count("0 Warning(s)") == 2 and output.count("0 Error(s)") == 2,
             "Unexpected .NET diagnostics")
     mobile = record("mobile", "CSTI_SELFTEST_PASS", "COOP_TESTS_PASS", "MOBILE_RUNTIME_PASS",
-                    "PROCESS_TEAM_PASS", "linux-bionic-arm64")
+                    "PROCESS_TEAM_PASS", "linux-bionic-arm64", "INTEGRATED_GAMEFLOW_PASS",
+                    "RANDOM_TIME_PASS 250 full rooms", "FULL_CJK_FRAME_PASS")
     team = record("team", "PROCESS_TEAM_PASS")
     require(team.count("PLAYER_OK ") == mobile.count("PLAYER_OK ") == 4, "Missing team member")
     deploy = record("deploy", "DEPLOY_TEST_PASS").count("PASS ")
     tests = int(re.search(r"^COOP_TESTS_PASS (\d+)$", output, re.M)[1])
     loader = sum(line.startswith("PASS ") for line in output.split("CSTI_SELFTEST_PASS")[0].splitlines())
-    require(f"COOP_TESTS_PASS {tests}" in mobile and loader >= 40 and tests >= 243,
+    require(f"COOP_TESTS_PASS {tests}" in mobile and loader >= 40 and tests >= 255,
             "Unexpected number of checks")
     jvm = record("jvm", "PHONE_TEST_PASS")
     android = record("art", "PHONE_ART_PASS")
@@ -111,6 +114,8 @@ def build(temp):
 | 联机规则、协议、存档适配器、菜单 | {tests['mod']} 项通过 |
 | 框架内置 Android .NET 运行库 | 重跑加载器和联机用例通过 |
 | 四进程组队 | 两套 .NET 运行库使用真实 TLS 回环连接，四个席位均通过 |
+| 随机工时复核 | 每套运行库各模拟 250 个四人房间，独立对照 432,000 个角色时间刻度 |
+| APK 内的游戏菜单流程 | 实际加载器、MelonLoader 事件、模拟游戏对象，四进程授权、分工、交接与退出通过 |
 | Termux 部署 | {tests['deploy']} 项通过，包含中断与回退 |
 | 安装助手 | JVM 和 Android ART 各 {tests['installer']} 项安装逻辑检查通过，另有 URI 和资源检查 |
 | Android 10 签名规则、权限与内容核对 | 通过 |

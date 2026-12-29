@@ -62,7 +62,8 @@ def verify(folder):
         public.write_bytes(subprocess.check_output(
             ["openssl", "x509", "-in", str(trusted), "-pubkey", "-noout"]))
         subprocess.run(["openssl", "dgst", "-sha256", "-verify", str(public),
-                        "-signature", "SHA256SUMS.sig", "SHA256SUMS.txt"], cwd=folder, check=True)
+                        "-signature", "SHA256SUMS.sig", "SHA256SUMS.txt"], cwd=folder,
+                       check=True, capture_output=True)
     expected_sums = manifest({name: (folder / name).read_bytes() for name in ASSETS})
     require((folder / "SHA256SUMS.txt").read_bytes() == expected_sums, "Release checksum mismatch")
     info = json.loads((folder / "build-info.json").read_text())

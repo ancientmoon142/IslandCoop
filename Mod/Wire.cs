@@ -191,6 +191,7 @@ public sealed class Server : IDisposable
             Interlocked.Decrement(ref count);
         }
     }
+    internal LeaveRisk RequestLeave(LeaveRisk accepted) => room.RequestLeave(accepted);
     public void Dispose()
     {
         room.Finish();

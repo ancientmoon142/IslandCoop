@@ -126,7 +126,7 @@ public final class Main extends Activity {
                 "1   点右上角 Mods，切换到 IslandCoop，核对下方校验值。再点 Load once 和 Run trusted "
                         + "DLL。每次重启都要授权。",
                 15, MUTED, false, 8);
-        StringBuilder digest = new StringBuilder("IslandCoop.dll  ·  SHA-256");
+        StringBuilder digest = new StringBuilder("IslandCoop.dll     SHA-256");
         for (int i = 0; i < 4; i++) {
             digest.append("\n").append(i + 1).append("/4   ");
             digest.append(Hashes.MOD.substring(16 * i, 16 * (i + 1)).toUpperCase(java.util.Locale.ROOT));
@@ -144,9 +144,9 @@ public final class Main extends Activity {
                 + "默认关闭，确认后可减轻孤独。Camp "
                         + "里可以求材料，存取会自动保存游戏，请等交接结束再退出。",
                 15, MUTED, false, 10);
-        label(root, "本机离线处理  ·  无需 Root  ·  不读取游戏存档", 13, MUTED, false, 15)
+        label(root, "本机离线处理     无需 Root     不读取游戏存档", 13, MUTED, false, 15)
                 .setGravity(Gravity.CENTER);
-        Button legal = action(root, "开源许可与源码  ·  GPLv3", 0xffd9f0e6, TEAL);
+        Button legal = action(root, "开源许可与源码     GPLv3", 0xffd9f0e6, TEAL);
         legal.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 license();

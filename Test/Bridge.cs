@@ -109,6 +109,11 @@ public static partial class Tests
         }
         Ok(true, "panel within portrait and landscape bounds");
         Tap("Leave");
+        if (state.Active)
+        {
+            UnityEngine.GUI.Click = "Leave anyway";
+            ui.Draw();
+        }
         Ok(!state.Active && !state.Effects, "manual leave disables effects");
         var dir = Directory.CreateTempSubdirectory("tidecoop-").FullName;
         try

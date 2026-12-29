@@ -29,6 +29,7 @@ unzip -q "$stage/source.zip" -d "$stage"
 test "$(git rev-parse HEAD)" = "$revision"
 python3 tools/audit.py --release
 python3 tools/pack.py "$stage"
+python3 tools/test_distribution.py "$stage/release"
 mv -T -n "$stage/release" "$target"
 test ! -e "$stage/release"
 python3 tools/verify_release.py "$target"

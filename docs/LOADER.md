@@ -35,7 +35,10 @@ public static class TideEntry
 
 ## 故障排查
 
-- 看不到 Mods 时先检查框架是否启动，是否存在 no-menu.flag，以及包名与引擎是否匹配。
-- 看到 UNTRUSTED 表示等待核对。遇到 ERROR 时完全退出，核对 DLL 和脱敏后的错误类别。
-- 看不到 Co-op 时确认加载日志有 CSTI_COOP_READY。载入测试存档后打开面板，检查 runtime.txt 中的 CSTI_GAME_READY。save、bond、inventory、sticks、exchange 和 rest 表示可识别能力，仍需逐项实测。
-- 直接放进框架 Mods 目录的其他 DLL 不受此加载器菜单控制。只能使用可信来源的框架和模组。
+  看不到 Mods 时先检查框架是否启动，是否存在 no-menu.flag，以及包名与引擎是否匹配。
+
+  看到 UNTRUSTED 表示等待核对。遇到 ERROR 时完全退出，核对 DLL 和脱敏后的错误类别。
+
+  看不到 Co-op 时确认加载日志有 CSTI_COOP_READY。载入测试存档后打开面板，检查 runtime.txt 中的 CSTI_GAME_READY。save、bond、inventory、sticks、exchange 和 rest 表示可识别能力，仍需逐项实测。
+
+  直接放进框架 Mods 目录的其他 DLL 不受此加载器菜单控制。只能使用可信来源的框架和模组。

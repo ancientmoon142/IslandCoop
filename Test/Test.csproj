@@ -1,18 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup>
-<TargetFramework>net8.0</TargetFramework>
-<AssemblyName>IslandCoop.Tests</AssemblyName>
-<OutputType>Exe</OutputType>
-<UseAppHost>false</UseAppHost>
-<ImplicitUsings>enable</ImplicitUsings>
-</PropertyGroup>
-<ItemGroup>
-  <ProjectReference Include="../UIStub/UIStub.csproj"/>
-  <ProjectReference Include="../GameStub/GameStub.csproj"/>
-  <ProjectReference Include="../loader/Loader/Loader.csproj"/>
-  <ProjectReference Include="../Mod/IslandCoop.csproj"/>
-  <Reference Include="MelonLoader" HintPath="../refs/MelonLoader.dll"/>
-  <Reference Include="0Harmony" HintPath="../refs/0Harmony.dll"/>
-  <Reference Include="AssetRipper.VersionUtilities" HintPath="../refs/AssetRipper.VersionUtilities.dll"/>
-</ItemGroup>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>IslandCoop.Tests</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../UIStub/UIStub.csproj" />
+    <ProjectReference Include="../GameStub/GameStub.csproj" />
+    <ProjectReference Include="../loader/Loader/Loader.csproj" />
+    <ProjectReference Include="../Mod/IslandCoop.csproj" />
+    <Reference Include="MelonLoader" HintPath="../refs/MelonLoader.dll" />
+    <Reference Include="0Harmony" HintPath="../refs/0Harmony.dll" />
+    <Reference Include="AssetRipper.VersionUtilities" HintPath="../refs/AssetRipper.VersionUtilities.dll" />
+  </ItemGroup>
 </Project>

@@ -32,4 +32,7 @@ cmp Build/CSTIModLoader.dll loader/Test/bin/Release/net8.0/CSTIModLoader.dll
 (cd loader && "$temp/run" Test/bin/Release/net8.0/Test.dll)
 "$temp/run" "$dll"
 COOP_DOTNET="$temp/run" bash test-four.sh
+if [ "${COOP_FLOW:-0}" = 1 ]; then
+    COOP_DOTNET="$temp/run" python3 tools/test_flow.py
+fi
 echo MOBILE_RUNTIME_PASS

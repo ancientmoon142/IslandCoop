@@ -141,6 +141,7 @@ public sealed partial class Overlay(Session state)
             planning = false;
             showRoom = false;
             bondUntil = 0;
+            Clear();
             var now = state.Current;
             Tap(now == null ? state.Game.State : Short(now.Who, 16) + " @ " + Short(now.Where, 20) + " / " + TextOf(state.Game.State), 1);
             if (Tap("Host LAN", 2))
@@ -181,6 +182,8 @@ public sealed partial class Overlay(Session state)
             return;
         }
         var board = state.Board;
+        if (DrawExit(board))
+            return;
         if (state.CampOpen && board != null)
         {
             DrawCamp(board);
@@ -188,9 +191,7 @@ public sealed partial class Overlay(Session state)
         }
         if (Tap("Leave", 1, 2, 3))
         {
-            state.Close("Offline");
-            bondUntil = 0;
-            pin = "";
+            RequestExit(board, LeaveRisk.None);
             return;
         }
         Tap(state.Host ? state.Address : state.Message, 1, 0, 3);
