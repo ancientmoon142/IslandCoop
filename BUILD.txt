@@ -1,0 +1,10 @@
+IslandCoop 构建入口
+
+在源码目录里运行一条命令即可编译加载器、联机模组并执行基础测试。
+bash tools/check.sh
+
+已准备好 ARM64 Termux、Android 构建工具和 Java 时，可运行完整手机测试。
+bash tools/check.sh --phone
+
+构建不需要游戏安装包。依赖、校验值、可选环境变量和离线缓存见 docs/BUILD.md。
+本机生成的签名私钥请放在仓库外，严禁上传。发行前检查见 docs/RELEASE.md。

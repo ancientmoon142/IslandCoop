@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../UIStub/UIStub.csproj"/>
+    <ProjectReference Include="../Loader/Loader.csproj"/>
+    <Reference Include="MelonLoader" HintPath="../../refs/MelonLoader.dll"/>
+    <Reference Include="AssetRipper.VersionUtilities" HintPath="../../refs/AssetRipper.VersionUtilities.dll"/>
+    <Reference Include="0Harmony" HintPath="../../refs/0Harmony.dll"/>
+    <ProjectReference Include="../CardProbe/CardProbe.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../Fault/Fault.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,2 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><AssemblyName>UnityEngine.IMGUIModule</AssemblyName></PropertyGroup>
+<ItemGroup><ProjectReference Include="../CoreStub/CoreStub.csproj"/></ItemGroup></Project>

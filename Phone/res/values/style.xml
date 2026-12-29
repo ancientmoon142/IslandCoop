@@ -1,0 +1,10 @@
+<resources>
+    <style name="CoopTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#076A5D</item>
+        <item name="android:windowBackground">#F6F6EF</item>
+        <item name="android:statusBarColor">#073D3A</item>
+        <item name="android:navigationBarColor">#F6F6EF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

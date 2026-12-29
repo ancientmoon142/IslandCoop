@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.cs text diff=csharp
+*.java text diff=java
+*.sh text eol=lf
+*.md text
+*.xml text
+*.props text
+*.csproj text
+
+*.txt text eol=lf
+*.crt text eol=lf

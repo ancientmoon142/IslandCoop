@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+set -euo pipefail
+cd "$(dirname "$0")/.."
+case "${1-}" in ""|--phone) ;; *) echo "Usage: bash tools/check.sh [--phone]" >&2; exit 2 ;; esac
+logs=.local/check
+mkdir -p "$logs"
+perform_check() {
+    local name="$1"
+    shift
+    printf 'Checking %s\n' "$name"
+    "$@" 2>&1 | tee "$logs/$name.log"
+}
+perform_check source python3 tools/audit.py
+perform_check build bash run.sh
+perform_check team bash test-four.sh
+perform_check deploy bash test-deploy.sh
+if [ "${1-}" = --phone ]; then
+    perform_check mobile bash test-mobile.sh
+    perform_check dependencies bash Phone/prepare.sh
+    perform_check jvm bash Phone/test.sh
+    perform_check helper bash Phone/build.sh
+    perform_check art bash Phone/test-art.sh
+    game=()
+    if [ -n "${CSTI_TEST_APK:-}" ]; then
+        game+=("$CSTI_TEST_APK")
+        perform_check game python3 check-apk.py "$CSTI_TEST_APK"
+    fi
+    perform_check android python3 check-android.py "${game[@]}"
+fi
+echo CHECK_SUITE_PASS
