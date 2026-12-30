@@ -22,6 +22,8 @@ IslandCoop 是非官方项目 项目原创程序由 IslandCoop contributors 以 
 
 修复版附带未修改的 LemonLoader 0.6.5.1 框架数据 安装器内的 `assets/IslandOffline` 保留框架许可和声明 其中 dotnet 目录保留运行库和第三方许可 公开安装包不包含 Unity 运行库 玩家从 [上游依赖发布页](https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/tag/2019.4.38) 单独取得相应文件 请留意 [上游说明](https://github.com/LavaGang/MelonLoader.UnityDependencies/blob/main/README.md) 和 [Unity 条款](https://unity.com/legal/editor-terms-of-service/software)
 
+测试版 2 在私有暂存副本中使用修改后的安卓启动库和生成器  修改包括存储授权  文件暂存  本地生成与依赖验证  [上游 Apache 许可源码与声明](https://github.com/LemonLoader/MelonLoader/tree/92fd9ea97f75b4f7bed7d3c0a489a257095cc9f1) 和构建所需的 Rust 锁文件随源码附带  NativeSources.zip 随框架助手和对应源码提供依赖声明  colored  exe  pkbuffer 和 pkbuffer_derive 的原始源码  [启动压缩包](https://github.com/LavaGang/Unity-Runtime-Libraries/tree/499ad151080eed6125db0cbfb42440ba75a5a006) 由使用者单独取得
+
 [Mono Cecil 0.11.5](https://www.nuget.org/packages/Mono.Cecil/0.11.5) 作为本地构建工具使用 修复工具不附带此构建依赖
 
 ## 电脑版随包组件

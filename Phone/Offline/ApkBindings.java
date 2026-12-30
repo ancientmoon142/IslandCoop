@@ -30,9 +30,15 @@ public final class ApkBindings {
         try (ZipFile apk = new ZipFile(args[0])) {
             if (apk.getEntry("assets/IslandOffline/melon_data.zip").getSize() != 32815796)
                 throw new AssertionError("Missing framework");
+            if (apk.getEntry("assets/IslandOffline/Island.Generator.dll").getSize() < 1000 ||
+                apk.getEntry("assets/IslandOffline/Island.Bootstrap.so").getSize() < 100000)
+                throw new AssertionError("Missing startup files");
+            if ((apk.getEntry("assets/IslandOffline/UnityDependencies_2019.4.38.zip") == null) != "1".equals(args[1]))
+                throw new AssertionError("Wrong runtime variant");
             if ((apk.getEntry("assets/IslandOffline/unity-arm64.zip") == null) != "1".equals(args[1]))
                 throw new AssertionError("Wrong build type");
         }
+        System.out.println("ART_PAGE_SIZE " + android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE));
         System.out.println("INSTALLER_ART_BINDINGS_PASS " + count);
     }
 }

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
-static class Builder
+static partial class Builder
 {
     const string App = "MelonLoader.Installer.App";
     const string Utils = App + ".Utils.";
@@ -41,7 +41,8 @@ static class Builder
 
         MethodReference Method(MethodReference m)
         {
-            if (m.DeclaringType.FullName.StartsWith(App + ".", StringComparison.Ordinal))
+            if (m.DeclaringType.FullName == target.DeclaringType.FullName ||
+                m.DeclaringType.FullName.StartsWith(App + ".", StringComparison.Ordinal))
                 return app.GetType(m.DeclaringType.FullName).Methods.Single(x => x.FullName == m.FullName);
             return app.ImportReference(m);
         }
@@ -78,9 +79,9 @@ static class Builder
         }
     }
 
-    static TypeDefinition Extend(ModuleDefinition app, ModuleDefinition compiled)
+    static TypeDefinition Extend(ModuleDefinition app, ModuleDefinition compiled, string typeName = Extra)
     {
-        var src = compiled.GetType(Extra);
+        var src = compiled.GetType(typeName);
         Require(src.NestedTypes.Count == 0, "Unexpected generated type in helper");
         var target = new TypeDefinition(src.Namespace, src.Name, src.Attributes, app.TypeSystem.Object);
         app.Types.Add(target);
@@ -94,7 +95,22 @@ static class Builder
             target.Methods.Add(m);
         }
         foreach (var method in src.Methods)
-            ImportBody(app, method, Find(target, method.Name));
+        {
+            var result = Find(target, method.Name);
+            if (!method.IsPInvokeImpl)
+            {
+                ImportBody(app, method, result);
+                continue;
+            }
+            var info = method.PInvokeInfo;
+            Require(typeName == Extra && method.Name == "ReadPageSize" && info.Module.Name == "libc.so" &&
+                    info.EntryPoint == "getpagesize" && method.IsStatic && method.Parameters.Count == 0 &&
+                    method.ReturnType.FullName == "System.Int32", "Unexpected native import");
+            var module = app.ModuleReferences.FirstOrDefault(r => r.Name == info.Module.Name);
+            if (module == null) app.ModuleReferences.Add(module = new ModuleReference(info.Module.Name));
+            result.ImplAttributes = method.ImplAttributes;
+            result.PInvokeInfo = new PInvokeInfo(info.Attributes, info.EntryPoint, module);
+        }
         return target;
     }
 
@@ -178,7 +194,7 @@ static class Builder
             Instruction.Create(OpCodes.Ldarg_1), Call("CheckSelection"));
 
         var prep = Change(State(runner, "PrepareAssets"));
-        ReplaceText(prep, "Downloading MelonLoader data", direct ? "正在校验内置框架和 Unity 依赖  首次可能需要下载约 23 MB" : "正在读取并校验内置框架和 Unity 依赖");
+        ReplaceText(prep, "Downloading MelonLoader data", direct ? "正在校验内置框架和 Unity 依赖  首次可能需要下载约 25 MB" : "正在读取并校验内置框架和 Unity 依赖");
         ReplaceText(prep, "Failed to download MelonLoader data", "内置框架读取失败  未开始安装");
         var dataPath = runner.Fields.Single(f => f.Name == "_melonDataPath");
         var unityPath = runner.Fields.Single(f => f.Name == "_unityDepsPath");
@@ -201,7 +217,6 @@ static class Builder
         var check = Rewrite(Change(Find(vm, "SelectLocalDepsWithPatch")));
         check.Emit(OpCodes.Call, Find(ext, "Inspect"));
         check.Emit(OpCodes.Ret);
-        if (direct)
         {
             var restore = Rewrite(Change(Find(vm, "RestoreUnpatchedAPK")));
             restore.Emit(OpCodes.Call, Find(ext, "AskRestore"));
@@ -226,7 +241,7 @@ static class Builder
         ReplaceText(alert, "Warning", "安装提醒");
         ReplaceText(alert, alert.Body.Instructions.Select(x => x.Operand as string)
             .Single(s => s != null && s.StartsWith("This app may have data", StringComparison.Ordinal)),
-            direct ? "先点准备并校验依赖  首次需下载约 23 MB  这一步不会修改游戏  Patch 会重装游戏并清除游戏数据  请先确认存档和 OBB 备份可以恢复" :
+            direct ? "先点准备并校验依赖  首次需下载约 25 MB  这一步不会修改游戏  Patch 会重装游戏并清除游戏数据  请先确认存档和 OBB 备份可以恢复" :
             "请先点校验离线包  这一步不会修改游戏  选择 Patch 会重装游戏并清除游戏数据  安装器不会备份存档和 OBB  请先确认备份可以恢复");
         var permissions = Change(Find(app.Types.Single(t => t.Name == "PermissionSetupPageViewModel"), ".ctor"));
         ReplaceText(permissions, "Manage All Files Permission", "存储权限");
@@ -257,7 +272,13 @@ static class Builder
         var extra = after.GetType(Extra);
         foreach (var m in extra.Methods)
         {
-            Require(BodyText(m) == BodyText(Find(expected.GetType(Extra), m.Name)), "Unexpected linked code " + m);
+            if (m.Name == "ReadPageSize")
+            {
+                Require(m.IsPInvokeImpl && m.PInvokeInfo.Module.Name == "libc.so" &&
+                        m.PInvokeInfo.EntryPoint == "getpagesize", "Missing Android page size query");
+                continue;
+            }
+            Require(m.HasBody && BodyText(m) == BodyText(Find(expected.GetType(Extra), m.Name)), "Unexpected linked code " + m);
             foreach (var i in m.Body.Instructions)
             {
                 if (i.Operand is MethodReference binding)
@@ -273,12 +294,13 @@ static class Builder
                 if (i.Operand is string s)
                 {
                     if (s.StartsWith("https://", StringComparison.Ordinal)) links.Add(s);
-                    Require(!s.Contains("api.github.com") && !s.Contains("githubusercontent.com") &&
+                    Require(!s.Contains("api.github.com") &&
                         !s.Contains("Retrieving release info from GitHub"), "Network reference remains");
                 }
         bool direct = extra.Methods.Any(m => m.Name == "GetUnity");
-        Require(direct ? links.SequenceEqual(new[] {
-            "https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/2019.4.38/libunity.so.arm64-v8a"
+        Require(direct ? links.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(new[] {
+            "https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/2019.4.38/libunity.so.arm64-v8a",
+            "https://raw.githubusercontent.com/LavaGang/Unity-Runtime-Libraries/499ad151080eed6125db0cbfb42440ba75a5a006/2019.4.38.zip"
         }) : links.Count == 0, "Unexpected HTTPS endpoint");
         Console.WriteLine($"APP_LINK_PASS existing={count} changed={edited.Count} added={extra.Methods.Count}");
     }
@@ -291,6 +313,7 @@ static class Builder
 
     static void Run(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--generator") { BuildGenerator(); return; }
         using var r = new DefaultAssemblyResolver();
         r.AddSearchDirectory("work");
         var settings = new ReaderParameters { AssemblyResolver = r };

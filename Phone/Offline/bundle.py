@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -13,11 +14,32 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "Phone"))
 import full
 from audit import require
+from Native.prepare import REV as RUNTIME_REVISION
+from Native.notices import verified as native_notices
 from pack import archive, source
 from verify_release import manifest, safe_members
 
-FRAMEWORK = "IslandCoop-Framework-Fix-test1.apk"
-COMBINED = "IslandCoop-Android-403-test1.apk"
+FRAMEWORK = "IslandCoop-Framework-Fix-test2.apk"
+COMBINED = "IslandCoop-Android-403-test2.apk"
+RUNTIME_SUM = "ec796430ea8626d544976974d748b0ea3277230be697d951f2d03e7a7e701a18"
+RUNTIME_ZIP = "LemonLoader-" + RUNTIME_REVISION + ".zip"
+
+
+def runtime_source():
+    parts = ["Cargo.toml", "Cargo.lock", "Rust", "Dependencies/Il2CppAssemblyGenerator", "LICENSE.md", "NOTICE.txt"]
+    with tempfile.TemporaryDirectory() as tmp:
+        local = os.environ.get("CSTI_RUNTIME_SOURCE")
+        directory = Path(local) if local else Path(tmp) / "runtime"
+        if not local:
+            subprocess.run(["git", "init", "-q", str(directory)], check=True)
+            subprocess.run(["git", "-C", str(directory), "fetch", "--depth=1",
+                            "https://github.com/LemonLoader/MelonLoader.git", RUNTIME_REVISION], check=True)
+        data = subprocess.check_output(["git", "-C", str(directory), "archive", "--format=zip", RUNTIME_REVISION, "--", *parts])
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            safe_members(z, 1024 * 1024)
+            files = {p.filename: z.read(p) for p in z.infolist() if not p.is_dir()}
+    require(full.sha(manifest(files)) == RUNTIME_SUM, "Unexpected runtime source")
+    return files
 
 
 def public_binary():
@@ -31,7 +53,7 @@ def public_binary():
     with zipfile.ZipFile(io.BytesIO(binary)) as z:
         names = safe_members(z, 160 * 1024 * 1024)
         require("assets/IslandOffline/melon_data.zip" in names, "Missing bundled framework")
-        require(not any("libunity.so" in p or "unity-arm64.zip" in p for p in names), "Unexpected embedded runtime")
+        require(not any("libunity.so" in p or "unity-arm64.zip" in p or "2019.4.38.zip" in p for p in names), "Unexpected embedded runtime")
         xml = z.read("AndroidManifest.xml")
         require("local.island.coop.frameworkinstall".encode("utf-16le") in xml, "Wrong installer ID")
         require(z.read("assets/IslandOffline/NOTICE.txt") == (HERE / "DIRECT.txt").read_bytes(),
@@ -43,6 +65,8 @@ def sources():
     files = {
         "IslandCoop-source.zip": source(),
         "LemonLoaderInstaller-" + full.REVISION + ".zip": archive(full.installer_source()),
+        RUNTIME_ZIP: archive(runtime_source()),
+        "NativeSources.zip": native_notices((Path(os.environ["CSTI_FRAMEWORK_DIR"]) / "work/NativeSources.zip").read_bytes()),
         "Inter-License.txt": (ROOT / "Phone/Inter-License.txt").read_bytes(),
         "NOTICES.txt": (HERE / "DIRECT.txt").read_bytes(),
         "BUILD.md": (HERE / "README.md").read_bytes(),

@@ -6,6 +6,9 @@ import os
 import struct
 import sys
 import zipfile
+
+from Native.verify import check as check_bootstrap
+from Native.notices import verified as native_notices
 from pathlib import Path
 
 from unpack import check_source, COMMON, getdata, unpack, APP
@@ -51,13 +54,14 @@ def inputs():
             z.writestr(zipfile.ZipInfo("arm64-v8a/libunity.so", (2024, 11, 15, 0, 0, 0)), unity)
         assets.update({
             "unity-arm64.zip": verified(d / "unity.zip", "e6702b179d0065b555db2fc543fae169de40ccefaf758caad3fc87510a79e245"),
+            "UnityDependencies_2019.4.38.zip": verified(d / "UnityDependencies_2019.4.38.zip", "b33c40a830cc29c0816176ec509c1ad7ec08241ad7a65b1679984954b079342a"),
             "UnityDependencies-LICENSE.txt": verified(d / "unity-license", "f412d80541036fc696650727795bb4af0dfbe4e2ed4d70ebeee1dd009d7cd266"),
         })
     return assets
 
 
-def offline_manifest(xml):
-    # Drop the two network permission elements. Keep resource IDs, other
+def installer_manifest(xml):
+    # Bump test2 and drop both network permissions in private mode. Keep all other
     # permissions, providers, intents and all registration metadata unchanged.
     assert struct.unpack_from("<HHI", xml) == (3, 8, len(xml))
     kind, header, _, count, styles, flags, start = struct.unpack_from("<HHIIIII", xml, 8)
@@ -71,10 +75,21 @@ def offline_manifest(xml):
     pos = 8
     out = bytearray(xml[:8])
     removed = []
+    bumped = False
     while pos < len(xml):
         kind, _, size = struct.unpack_from("<HHI", xml, pos)
         assert size >= 8 and pos + size <= len(xml)
-        if kind == 0x102 and strings[struct.unpack_from("<I", xml, pos + 20)[0]] == "uses-permission":
+        element = strings[struct.unpack_from("<I", xml, pos + 20)[0]] if kind == 0x102 else None
+        if element == "manifest":
+            assert not bumped and struct.unpack_from("<HHH", xml, pos + 24) == (20, 20, 8)
+            attr = pos + 36
+            assert strings[struct.unpack_from("<I", xml, attr + 4)[0]] == "versionCode"
+            assert struct.unpack_from("<iHBBI", xml, attr + 8) == (-1, 8, 0, 16, 1)
+            buf = bytearray(xml)
+            struct.pack_into("<I", buf, attr + 16, 2)
+            xml = bytes(buf)
+            bumped = True
+        if not DIRECT and element == "uses-permission":
             assert size >= 56
             value = strings[struct.unpack_from("<I", xml, pos + 52)[0]]
             if value in PERMISSIONS:
@@ -85,9 +100,10 @@ def offline_manifest(xml):
                 continue
         out.extend(xml[pos:pos + size])
         pos += size
-    assert len(removed) == 2 and set(removed) == PERMISSIONS
+    assert bumped and (not removed if DIRECT else len(removed) == 2 and set(removed) == PERMISSIONS)
     struct.pack_into("<I", out, 4, len(out))
-    return bytes(out)
+    assert out.count("1.0.0".encode("utf-16le")) == 1
+    return bytes(out).replace("1.0.0".encode("utf-16le"), "1.0.1".encode("utf-16le"))
 
 
 def store(source):
@@ -119,8 +135,7 @@ def transform(path, data):
     if path in ("AndroidManifest.xml", "resources.arsc"):
         old = ORIGINAL.encode("utf-16le")
         if path == "AndroidManifest.xml":
-            if not DIRECT:
-                data = offline_manifest(data)
+            data = installer_manifest(data)
             assert data.count(OLD.encode("utf-16le")) == 1
         assert data.count(old) == (5 if path == "AndroidManifest.xml" else 1)
         return data.replace(old, PACKAGE.encode("utf-16le")).replace(OLD.encode("utf-16le"), LABEL.encode("utf-16le"))
@@ -132,7 +147,15 @@ def transform(path, data):
 
 
 def build(filename=None):
-    extra = {"assets/IslandOffline/" + k: v for k, v in inputs().items()}
+    assets = inputs()
+    check_bootstrap("work/Island.Bootstrap.so")
+    assets["NativeSources.zip"] = native_notices(Path("work/NativeSources.zip").read_bytes())
+    bindings = Path("work/Bindings.cs").read_text()
+    for name in ("Island.Generator.dll", "Island.Bootstrap.so"):
+        blob = Path("work", name).read_bytes()
+        assert hashlib.sha256(blob).hexdigest().upper() in bindings
+        assets[name] = blob
+    extra = {"assets/IslandOffline/" + k: v for k, v in assets.items()}
     with zipfile.ZipFile("Official.apk") as src:
         if not filename:
             with zipfile.ZipFile("work/unsigned.apk", "w", allowZip64=False) as out:
@@ -150,7 +173,7 @@ def build(filename=None):
             with zipfile.ZipFile(filename) as out:
                 assert out.testzip() is None
                 if DIRECT:
-                    assert not any("libunity.so" in p or "unity-arm64.zip" in p for p in out.namelist())
+                    assert not any("libunity.so" in p or "unity-arm64.zip" in p or "2019.4.38.zip" in p for p in out.namelist())
                 assert set(out.namelist()) == set(src.namelist()) - SIGNATURE | set(extra)
                 assert len(set(out.namelist())) == len(out.namelist())
                 for path in out.namelist():

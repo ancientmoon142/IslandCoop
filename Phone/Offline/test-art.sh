@@ -12,8 +12,8 @@ trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$tmp"/{classes,dex}
 mode=${CSTI_DIRECT:-1}
 case "$mode" in
-    1) apk=IslandCoop-Framework-Fix-test1.apk ;;
-    0) apk=IslandCoop-Offline-Installer-test1.apk ;;
+    1) apk=IslandCoop-Framework-Fix-test2.apk ;;
+    0) apk=IslandCoop-Offline-Installer-test2.apk ;;
     *) exit 2 ;;
 esac
 "${jvm[@]}" -jar "$tools/ecj.jar" -8 -encoding UTF-8 -proc:none -classpath "$tools/android.jar" -d "$tmp/classes" "$src/ApkBindings.java"

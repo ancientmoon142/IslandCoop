@@ -23,8 +23,16 @@ class RuntimeTest
     static int count;
     static bool direct;
     static string cache, local;
-    static string[] BundleCases() => direct ? new[] { "IslandOffline/melon_data.zip", "absent" } :
-        new[] { "IslandOffline/melon_data.zip", "IslandOffline/unity-arm64.zip", "absent" };
+    const string Libraries = "UnityDependencies_2019.4.38.zip";
+    const string GeneratorDir = "MelonLoader/Dependencies/Il2CppAssemblyGenerator/";
+    const string LibraryHash = "B33C40A830CC29C0816176EC509C1AD7EC08241AD7A65B1679984954B079342A";
+    static string libraryCache, libraryLocal;
+    static string[] BundleCases() => direct ? new[] {
+        "IslandOffline/melon_data.zip", "IslandOffline/Island.Bootstrap.so", "IslandOffline/Island.Generator.dll", "absent"
+    } : new[] {
+        "IslandOffline/melon_data.zip", "IslandOffline/Island.Bootstrap.so", "IslandOffline/Island.Generator.dll",
+        "IslandOffline/unity-arm64.zip", "IslandOffline/" + Libraries, "absent"
+    };
 
     static void BeforeImport(string root)
     {
@@ -40,17 +48,17 @@ class RuntimeTest
         File.Delete(local);
         var noCancel = System.Threading.CancellationToken.None;
         using var shortBody = new MemoryStream(new byte[] {1, 2, 3});
-        Refuse(() => Run("ReadUnity", shortBody, noCancel), typeof(InvalidDataException), "incomplete transfer");
+        Refuse(() => Run("ReadBounded", shortBody, Stream.Null, noCancel, false), typeof(InvalidDataException), "incomplete transfer");
         using var longBody = new MemoryStream(new byte[23337617]);
-        Refuse(() => Run("ReadUnity", longBody, noCancel), typeof(InvalidDataException), "oversized transfer");
+        Refuse(() => Run("ReadBounded", longBody, Stream.Null, noCancel, false), typeof(InvalidDataException), "oversized transfer");
         using var canceled = new MemoryStream(new byte[16]);
-        Refuse(() => Run("ReadUnity", canceled, new System.Threading.CancellationToken(true)),
+        Refuse(() => Run("ReadBounded", canceled, Stream.Null, new System.Threading.CancellationToken(true), false),
                typeof(OperationCanceledException), "cancelled transfer");
         if (Environment.GetEnvironmentVariable("CSTI_LIVE_UNITY") == "1")
         {
             Console.WriteLine("Fetching the pinned dependency from the direct upstream URL");
-            var fresh = (byte[])Run("GetUnity");
-            Check(fresh.Length == 23337616 && File.Exists(cache), "live HTTPS fetch and cache");
+            var fresh = (string)Run("GetUnity");
+            Check(fresh == cache && new FileInfo(cache).Length == 23337616, "live HTTPS fetch and cache");
             File.Move(cache, local);
         }
         else
@@ -60,18 +68,53 @@ class RuntimeTest
             File.Copy(sample, local);
         }
         File.WriteAllBytes(cache, new byte[] {9, 9});
+        libraryCache = Path.Combine(root, "unity-libraries-2019-4-38.cache");
+        libraryLocal = Path.Combine(root, "Download", "2019.4.38.zip");
+        string canonical = Path.Combine(root, "Download", Libraries);
+        File.WriteAllText(canonical, "<html>Forbidden</html>");
+        Refuse(() => Run("GetLibraries"), typeof(InvalidDataException), "HTML instead of a startup ZIP");
+        Check(!File.Exists(libraryCache), "no incomplete startup cache");
+        using (var f = File.OpenWrite(canonical)) f.SetLength(1330231);
+        Refuse(() => Run("GetLibraries"), typeof(InvalidDataException), "wrong digest of startup ZIP");
+        File.Delete(canonical);
+        using var extra = new MemoryStream(new byte[1330232]);
+        Refuse(() => Run("ReadBounded", extra, Stream.Null, noCancel, true), typeof(InvalidDataException), "oversized startup ZIP");
+        using var cut = new MemoryStream(new byte[] {7, 8});
+        Refuse(() => Run("ReadBounded", cut, Stream.Null, noCancel, true), typeof(InvalidDataException), "interrupted startup ZIP");
+        if (Environment.GetEnvironmentVariable("CSTI_LIVE_UNITY") == "1")
+        {
+            var fresh = (string)Run("GetLibraries");
+            Check(fresh == libraryCache && new FileInfo(libraryCache).Length == 1330231, "live startup HTTPS fetch and cache");
+            File.Move(libraryCache, libraryLocal);
+        }
+        else
+        {
+            var sample = Environment.GetEnvironmentVariable("CSTI_LIBRARIES_SAMPLE") ?? "downloads/" + Libraries;
+            if (!File.Exists(sample)) throw new FileNotFoundException("Supply CSTI_LIBRARIES_SAMPLE or opt in to CSTI_LIVE_UNITY=1");
+            File.Copy(sample, libraryLocal);
+        }
+        File.WriteAllText(libraryCache, "short");
+        File.Copy(libraryLocal, canonical);
+        Check(new FileInfo((string)Run("GetLibraries")).Length == 1330231, "local startup ZIP with versioned name");
+        File.Delete(canonical);
+        File.Delete(libraryCache);
     }
 
     static void AfterImport(string root)
     {
         Check(new FileInfo(cache).Length == 23337616, "corrupt cache refreshed from local input");
-        Check(File.ReadAllBytes(local).AsSpan().SequenceEqual(File.ReadAllBytes(cache)), "manual import preserves user file");
-        Check(Directory.GetFileSystemEntries(root).Length == 2, "no staged data or game operations after self check");
+        Check(HashFile(local) == HashFile(cache), "manual import preserves user file");
+        Check(Directory.GetFileSystemEntries(root).Length == 3, "no staged data or game operations after self check");
         using (var f = File.OpenWrite(cache)) f.WriteByte(0);
-        Check(((byte[])Run("GetUnity"))[0] == 0x7f, "reject damaged same size cache and repair");
+        Check(HashFile((string)Run("GetUnity")) == HashFile(local), "reject damaged same size cache and repair");
+        Check(HashFile(libraryLocal) == HashFile(libraryCache), "manual import with original upstream ZIP name");
+        using (var f = File.OpenWrite(libraryCache)) f.WriteByte(0);
+        Check(HashFile((string)Run("GetLibraries")) == LibraryHash, "repair damaged same length startup ZIP cache");
+        File.Delete(libraryLocal);
+        Check(new FileInfo((string)Run("GetLibraries")).Length == 1330231, "reuse startup cache after source is removed");
         File.Delete(local);
-        var fromCache = (byte[])Run("GetUnity");
-        Check(fromCache.Length == 23337616 && !File.Exists(local), "reuse verified cache with no local input");
+        var fromCache = (string)Run("GetUnity");
+        Check(new FileInfo(fromCache).Length == 23337616 && !File.Exists(local), "reuse verified cache with no local input");
     }
     static object Call(Type t, string name, params object[] args) =>
         t.GetMethod(name, Flags).Invoke(null, args);
@@ -104,11 +147,11 @@ class RuntimeTest
         Tap("SelectLocalDepsWithPatch");
         Tap("SelectLocalDepsWithPatch");
         Run("Ask", harmless);
-        if (direct) Tap("RestoreUnpatchedAPK");
+        Tap("RestoreUnpatchedAPK");
         MainThread.Pump();
         Console.WriteLine($"READONLY alerts={Page.Alerts} prompts={Page.Questions} result={Page.Title} reads={AssetManager.Reads}");
         Check(Page.Alerts == 1 && Page.Questions == 0 && Page.Title == (direct ? "依赖校验通过" : "离线包正常") &&
-            Page.Message.Contains("未改动游戏") && AssetManager.Reads == (direct ? 1 : 2), "self check with repeated taps");
+            Page.Message.Contains("未改动游戏") && AssetManager.Reads == (direct ? 3 : 5), "self check with repeated taps");
         if (direct) Check(Android.Widget.Toast.Shown == 1, "single progress notification");
         foreach (var file in BundleCases())
         {
@@ -118,6 +161,24 @@ class RuntimeTest
             Check(Page.Title == (direct ? "依赖准备失败" : "离线包校验失败") && Page.Questions == 0, "safe self check failure " + file);
         }
         AssetManager.Bad = null;
+        if (direct)
+        {
+            string canonical = Path.Combine(Path.GetDirectoryName(libraryLocal), Libraries);
+            string engineHash = HashFile(cache);
+            File.Delete(libraryCache);
+            File.WriteAllText(canonical, "<html>Too many requests</html>");
+            Tap("SelectLocalDepsWithPatch");
+            MainThread.Pump();
+            Check(Page.Title == "依赖准备失败" && Page.Message.Contains("启动依赖") && Page.Questions == 0,
+                  "second failure points to the startup ZIP without prompting to reinstall");
+            Check(HashFile(cache) == engineHash && !File.Exists(libraryCache) && File.ReadAllText(canonical).Contains("Too many"),
+                  "second failure preserves the first cache and user input");
+            File.Delete(canonical);
+            Tap("SelectLocalDepsWithPatch");
+            MainThread.Pump();
+            Check(Page.Title == "依赖校验通过" && HashFile(libraryCache) == LibraryHash,
+                  "retry imports only the missing dependency");
+        }
 
         // Exercise the real button, answering cancel. Do not invoke DoPatch.
         Tap("PatchWithoutLocalDeps");
@@ -139,7 +200,6 @@ class RuntimeTest
             Check(runs == (choice == "yes" ? 1 : 0), "confirmation " + choice + " with harmless callback");
         }
         Check(Page.Questions == 5 && runs == 1, "no duplicate approval");
-        if (direct)
         {
             Page.Confirm = new();
             Tap("RestoreUnpatchedAPK");
@@ -188,6 +248,43 @@ class RuntimeTest
             "978553704C68362AD88306F28D42B1EACC33C522DAAB559DABD92BE16A9334FC", "upstream ARM64 library digest");
     }
 
+    static string HashFile(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+    }
+
+    static string Checksum(ZipArchiveEntry entry)
+    {
+        using var stream = entry.Open();
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+    }
+
+    static void CheckLayout(string root)
+    {
+        var repack = typeof(Patcher).Assembly.GetType("MelonLoader.Installer.Core.PatchSteps.RepackAPK", true);
+        string file = Path.Combine(root, "empty-test.zip");
+        using (var empty = ZipFile.Open(file, ZipArchiveMode.Create)) { }
+        using (var test = ZipFile.Open(file, ZipArchiveMode.Update))
+        {
+            Call(repack, "CopyTo", test, Path.Combine(root, "lemon_data", "MelonLoader"), "assets/MelonLoader", "*.*");
+            Call(repack, "CopyTo", test, Path.Combine(root, "lemon_data", "native"), "lib/arm64-v8a", "*.so");
+            Call(repack, "WritePatchDate", test);
+        }
+        using var files = ZipFile.OpenRead(file);
+        string Asset(string name) => Checksum(AssetManager.Signed.GetEntry("assets/IslandOffline/" + name));
+        Check(Checksum(files.GetEntry("assets/" + GeneratorDir + Libraries)) == LibraryHash,
+              "upstream packing preserves the startup ZIP at the expected path");
+        Check(Checksum(files.GetEntry("assets/" + GeneratorDir + "Il2CppAssemblyGenerator.dll")) == Asset("Island.Generator.dll"),
+              "generator matches the signed build");
+        Check(Checksum(files.GetEntry("lib/arm64-v8a/libBootstrap.so")) == Asset("Island.Bootstrap.so"),
+              "Android bootstrap matches the signed build");
+        using var date = new StreamReader(files.GetEntry("assets/lemon_patch_date.txt").Open());
+        Check(DateTimeOffset.TryParse(date.ReadToEnd(), out _), "upstream framework timestamp");
+        Check(files.GetEntry("AndroidManifest.xml") == null && files.GetEntry("lib/arm64-v8a/libunity.so") == null,
+              "layout check contains only framework files");
+    }
+
     static int Main(string[] args)
     {
         try { Execute(args); return 0; }
@@ -209,10 +306,20 @@ class RuntimeTest
         var rules = (Dictionary<string, string>)Call(warnings, "get_AvailableWarnings");
         Check(rules.ContainsKey("com.SirCoolness.UnityTestModdingTarget"), "upstream warnings available without a request");
         Check((string)Run("WorkRoot") == root, "private staging root");
+        Check((string)Run("PageNotice", 4096) == "", "4 KB devices keep the normal prompt");
+        Check(((string)Run("PageNotice", 16384)).Contains("可能无法启动"), "warn before patching on 16 KB devices");
+        Check(((string)Run("PageNotice", 0)).Contains("无法检测"), "fallback when page size is unavailable");
+        string notice = (string)Run("DeviceNotice");
+        Console.WriteLine("HOST_PAGE_NOTICE " + (notice.Length == 0 ? "4096" : notice));
+        if (Environment.GetEnvironmentVariable("CSTI_TEST_PAGESIZE") == "4096")
+            Check(notice.Length == 0, "actual 4 KB device reported by signed installer");
         var fake = new Android.Content.PM.ApplicationInfo { PackageName = Game, NativeLibraryDir = "target" };
         Check((string)Run("TargetDirectory", fake) == "target", "target visible");
         fake.PackageName = "local.test.other";
         Check(Run("TargetDirectory", fake) == null, "unrelated package hidden");
+        Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.Pie;
+        Refuse(() => Run("CheckSelection", Game, 1, null), typeof(InvalidOperationException), "unsupported Android version");
+        Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.Q;
         Run("CheckSelection", Game, 1, null);
         Refuse(() => Run("CheckSelection", fake.PackageName, 1, null), typeof(InvalidOperationException), "other game");
         Refuse(() => Run("CheckSelection", Game, 2, null), typeof(InvalidOperationException), "unknown file");
@@ -231,10 +338,21 @@ class RuntimeTest
         void Prepare() => ((Task)Call(runner, "PrepareAssets", (object)null)).GetAwaiter().GetResult();
         Prepare();
         Run("CheckPair", data, engine);
-        Check(new FileInfo(data).Length == 32815796 && new FileInfo(engine).Length == 23337756,
+        Check(new FileInfo(data).Length > 32815796 && new FileInfo(engine).Length == 23337756,
               "original PrepareAssets stages both verified dependencies offline");
         using (var z = ZipFile.OpenRead(data))
-            Check(z.Entries.Count == 436 && z.GetEntry("MelonLoader/net8/MelonLoader.dll") != null, "loader data structure");
+        {
+            Check(z.Entries.Count == 437 && z.GetEntry("MelonLoader/net8/MelonLoader.dll") != null, "loader data structure");
+            using var source = new ZipArchive(apk.GetEntry("assets/IslandOffline/melon_data.zip").Open(), ZipArchiveMode.Read);
+            int preserved = 0;
+            foreach (var old in source.Entries)
+            {
+                if (old.FullName == "native/libBootstrap.so" || old.FullName == GeneratorDir + "Il2CppAssemblyGenerator.dll") continue;
+                if (Checksum(old) != Checksum(z.GetEntry(old.FullName))) throw new InvalidDataException(old.FullName);
+                preserved++;
+            }
+            Check(preserved == 434, "all other 434 framework entries preserved");
+        }
         using (var z = ZipFile.OpenRead(engine))
             Check(z.Entries.Count == 1 && z.GetEntry("arm64-v8a/libunity.so").Length == 23337616, "local Unity dependency layout");
         Refuse(Prepare, typeof(IOException), "existing file is never silently overwritten");
@@ -265,6 +383,7 @@ class RuntimeTest
         Prepare();
         Check(File.Exists(engine), "retry from clean staging");
         ReadCore(root, data, engine);
+        CheckLayout(root);
         var version = UnityVersion.Parse("2019.4.38f1");
         string Make(string file, params string[] entries)
         {

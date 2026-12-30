@@ -7,12 +7,12 @@ src=$(cd "$(dirname "$0")" && pwd)
 tools=${PHONE_TOOLS:-}
 keydir=${INSTALL_SIGN_DIR:?Set INSTALL_SIGN_DIR to your private build credentials directory}
 if [ "${CSTI_DIRECT:-1}" = 1 ]; then
-    out=IslandCoop-Framework-Fix-test1.apk
+    out=IslandCoop-Framework-Fix-test2.apk
     id=local.island.coop.frameworkinstall
     label="岛屿联机框架助手  LemonLoader"
     permissions=()
 else
-    out=IslandCoop-Offline-Installer-test1.apk
+    out=IslandCoop-Offline-Installer-test2.apk
     id=local.island.coop.offlineinstaller
     label="岛屿联机离线框架  LemonLoader"
     permissions=(-e '/android.permission.INTERNET/d' -e '/android.permission.ACCESS_NETWORK_STATE/d')
@@ -33,7 +33,7 @@ python3 "$src/package.py" "$out"
 dotnet tools/Builder.dll work/Packaged.dll
 aapt dump badging "$out" > work/badging.txt
 grep -E '^(package:|application-label:|targetSdkVersion|sdkVersion|launchable-activity:|native-code:)' work/badging.txt
-grep -Fq "package: name='$id'" work/badging.txt
+grep -Fq "package: name='$id' versionCode='2' versionName='1.0.1'" work/badging.txt
 grep -Fq "application-label:'$label'" work/badging.txt
 aapt dump permissions Official.apk | sed -e "s/com[.]lavagang[.]melonloader[.]installer/$id/g" "${permissions[@]}" > work/expected.permissions
 aapt dump permissions "$out" > work/final.permissions

@@ -88,6 +88,8 @@ bash Phone/build.sh --full
 
 [框架安装器和整合助手的构建与验证](../Phone/Offline/README.md)
 
+测试版 2 使用独立的 Rust 安卓启动库和本地生成器  构建前按修复版说明设置 CSTI_RUNTIME_SOURCE 和 ANDROID_NDK_HOME  准备完成后依次执行 Native 构建  安装器编译  签名  测试  上游运行库样本只参与测试和自用构建
+
 修复整合助手使用 `bash Phone/build.sh --fix` 单独构建  需要先完成公开框架安装器的签名和校验  保留原有轻量版和完整版的构建入口
 
 ## ARM64 Termux 全量测试

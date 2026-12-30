@@ -14,8 +14,8 @@ The host can open a room alone
 | --- | --- |
 | Mixed group | [Team ZIP with both desktop and Android installers](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-team.zip) |
 | Windows x64 or Linux with Proton | [Desktop ZIP with BepInEx 5 x64](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-win-linux.zip) |
-| First Android setup or GitHub 403 | [Android helper APK with the unofficial framework fix](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test1/IslandCoop-Android-403-test1.apk) |
-| GitHub 403 with an existing helper | [Standalone framework fix APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test1/IslandCoop-Framework-Fix-test1.apk) |
+| First Android setup or GitHub 403 | [Android helper APK with the unofficial framework fix](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test2/IslandCoop-Android-403-test2.apk) |
+| GitHub 403 with an existing helper | [Standalone framework fix APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test2/IslandCoop-Framework-Fix-test2.apk) |
 | Original framework installer on Android ARM64 | [Full helper APK with the original framework installer](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android-full.apk) |
 | Existing BepInEx 5 x64 | [Desktop plugin only](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-plugin-only.zip) |
 | Existing LemonLoader 0.6.5.1 | [Small offline helper APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android.apk) |
@@ -64,10 +64,13 @@ In **岛屿联机框架助手** select the game under Apps and choose **准备�
 This verifies the dependencies without changing the game
 Use Patch only after confirming that the saves and OBB backups can be restored
 
-The unofficial [framework fix](https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test1) bundles the original loader data and avoids GitHub API calls
-It fetches the separate 23 MB Unity dependency from the upstream release and verifies its SHA256
-For offline setup copy the [original ARM64 file](https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/2019.4.38/libunity.so.arm64-v8a) to Download as `libunity.so.arm64-v8a` before verification
-The first game launch may still need internet access
+The unofficial [framework fix](https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test2) bundles the original loader data and avoids GitHub API calls
+It verifies two pinned Unity downloads totaling about 25 MB and caches each one separately
+For offline setup put the [ARM64 file](https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/2019.4.38/libunity.so.arm64-v8a) and [startup archive](https://raw.githubusercontent.com/LavaGang/Unity-Runtime-Libraries/499ad151080eed6125db0cbfb42440ba75a5a006/2019.4.38.zip) in Download as `libunity.so.arm64-v8a` and `2019.4.38.zip` before verification
+The new generator checks local modules without contacting remote services
+If a previous install stops at Failed to Download UnityDependencies see the [existing install instructions](Phone/Offline/README.md) before considering a reinstall
+Fully exit and restart the game after granting storage access
+Some upstream libraries still have 4 KB alignment so devices using 16 KB pages may have launch issues
 
 Start the game once and fully exit after reaching the main menu
 Choose **选择目录并检查** in the helper and select the `MelonLoader` directory

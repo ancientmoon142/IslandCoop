@@ -22,6 +22,14 @@ namespace Java.Lang
 }
 namespace Android.OS
 {
+    public enum BuildVersionCodes { Pie = 28, Q = 29, R = 30 }
+    public static class Build
+    {
+        public static class VERSION
+        {
+            public static BuildVersionCodes SdkInt { get; set; } = BuildVersionCodes.Q;
+        }
+    }
     public static class Environment
     {
         public static Java.IO.File ExternalStorageDirectory => new();

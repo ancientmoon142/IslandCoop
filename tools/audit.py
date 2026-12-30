@@ -40,7 +40,10 @@ REQUIRED = {
         "ApkBindings.java", "Assets.cs", "Builder.cs", "Direct.cs", "Fixture.cs", "Storage.cs",
         "TestRuntime.cs", "Tests.cs", "DIRECT.txt", "NOTICE.txt", "README.md", "bundle.py",
         "compile.sh", "package.py", "prepare.sh", "sign.sh", "test-art.sh", "test.sh", "unpack.py",
-        "release.py", "RELEASE.md", "START.txt"
+        "release.py", "RELEASE.md", "START.txt",
+        "Startup/Generator.cs", "Startup/RuntimeLibraries.cs", "Startup/Fixture.cs", "Startup/Probe.cs", "Startup/test.sh",
+        "Native/prepare.py", "Native/notices.py", "Native/build.sh", "Native/verify.py", "Native/test-art.sh", "Native/UnityPlayer.java",
+        "Native/apk_asset_manager.rs", "Native/copy.rs", "Native/perm_requester.rs", "Native/policy.rs"
     )},
     "Mod/Captions.cs", "Mod/Survivors.cs", "Mod/Handbook.cs", "Mod/Registry.cs", "Mod/Library.cs",
     "Mod/Goals.cs", "Mod/TeamPanel.cs", "Mod/FieldNotes.cs", "Mod/MoreSupplies.cs", "Mod/PerkPlan.cs",
@@ -79,6 +82,7 @@ def audit_path(name, content):
     require(not (set(path.parts) & EXCLUDE), f"Private directory in archive: {name}")
     require(not any(x.startswith(".env") for x in path.parts), f"Local config: {name}")
     require(path.name in METADATA or path.suffix in EXTENSIONS or
+            (path.suffix == ".rs" and name in REQUIRED and name.startswith("Phone/Offline/Native/")) or
             name == "docs/SIGNING-CERT.crt", f"Unexpected source file type: {name}")
     require(path.name not in {"last-transfer.json", "runtime.txt", "loader.txt"} and
             not path.name.startswith(("order-", "camp-")), f"Player data in archive: {name}")
@@ -87,7 +91,7 @@ def audit_path(name, content):
     require(not any(chr(c) in text for c in (0x2022, 0x00B7, 0x3002)), f"Unexpected dot separator in {name}")
     require(text.endswith("\n"), f"Missing final newline: {name}")
     require(not re.search(r"-----BEGIN [A-Z ]*PRIVATE KEY-----", text), f"Key material in {name}")
-    if path.suffix in {".cs", ".java", ".sh", ".py"}:
+    if path.suffix in {".cs", ".java", ".sh", ".py", ".rs"}:
         require("SPDX-License-Identifier: GPL-3.0-only" in text[:160], f"SPDX: {name}")
     if path.suffix in {".xml", ".props", ".csproj"} or path.name == "NuGet.Config":
         ET.fromstring(content)

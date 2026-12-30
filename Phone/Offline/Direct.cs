@@ -4,10 +4,7 @@
 using System;
 using System.IO;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Threading;
-using System.Threading.Tasks;
-using MelonLoader.Installer.App.ViewModels;
 using Android.App;
 using Android.Widget;
 
@@ -20,35 +17,15 @@ internal static partial class IslandOffline
     const string EngineHash = "978553704C68362AD88306F28D42B1EACC33C522DAAB559DABD92BE16A9334FC";
     const int EngineSize = 23337616;
 
-    // Both original actions can replace an installed app. Serialize them
-    // with the dependency check and obtain a distinct confirmation for each.
-    public static void AskRestore()
-    {
-        if (inspecting || pending != null || PatchRunner.IsPatching) return;
-        pending = new Func<string, Task>(Restore);
-        try
-        {
-            var answer = PopupHelper.TwoAnswerQuestion(
-                "还原会重装原版游戏并清除游戏数据  这一步不会还原存档  请先确认存档和 OBB 备份可以恢复",
-                "确认要还原原版应用", "已备份并还原", "取消");
-            _ = answer.ContinueWith(new Action<Task<bool>>(Answered));
-        }
-        catch (Exception) { pending = null; }
-    }
-
-    static Task Restore(string unused)
-    {
-        if (PatchAppPageViewModel.CurrentAppData.PackageName != Game ||
-            (int)PatchAppPageViewModel.CurrentAppData.Source != 1)
-            return Task.CompletedTask;
-        return PatchRunner.BeginRestore(PatchAppPageViewModel.CurrentAppData);
-    }
+    const string LibraryUrl = "https://raw.githubusercontent.com/LavaGang/Unity-Runtime-Libraries/499ad151080eed6125db0cbfb42440ba75a5a006/2019.4.38.zip";
+    const string LibraryOriginal = "2019.4.38.zip";
+    static bool libraryStep;
 
     static void ShowProgress()
     {
         try
         {
-            using var message = new Java.Lang.String("正在准备依赖  首次可能需要下载约 23 MB  请等待校验结果");
+            using var message = new Java.Lang.String("正在准备依赖  首次可能需要下载约 25 MB  请等待校验结果");
             Toast.MakeText(Application.Context, message, ToastLength.Long)?.Show();
         }
         catch (Exception) { } // The progress toast is optional.
@@ -56,60 +33,82 @@ internal static partial class IslandOffline
 
     // Bound the response even if Content-Length is missing. Neither downloaded
     // bytes nor shared files can become a dependency without the pinned digest.
-    static byte[] ReadUnity(Stream stream, CancellationToken token)
+    static void ReadBounded(Stream input, Stream output, CancellationToken token, bool libraries)
     {
-        byte[] block = new byte[EngineSize];
-        int offset = 0;
-        while (offset < block.Length)
+        byte[] block = new byte[65536];
+        int remaining = libraries ? LibrarySize : EngineSize;
+        while (true)
         {
-            int n = stream.ReadAsync(block, offset, block.Length - offset, token).GetAwaiter().GetResult();
-            if (n == 0) throw new InvalidDataException("Unity 文件不完整");
-            offset += n;
+            // Local files are already read on a worker. Use cancellable reads
+            // only for HTTPS so a slow response cannot hold the check forever.
+            int n = token.CanBeCanceled
+                ? input.ReadAsync(block, 0, block.Length, token).GetAwaiter().GetResult()
+                : input.Read(block, 0, block.Length);
+            if (n == 0) break;
+            if (n > remaining) throw new InvalidDataException("Unity 文件过大");
+            output.Write(block, 0, n);
+            remaining -= n;
         }
-        if (stream.ReadAsync(new byte[1], 0, 1, token).GetAwaiter().GetResult() != 0)
-            throw new InvalidDataException("Unity 文件过大");
-        using var hash = SHA256.Create();
-        if (Convert.ToHexString(hash.ComputeHash(block)) != EngineHash)
-            throw new InvalidDataException("Unity 文件校验失败  请核对 Download 中的文件版本");
-        return block;
+        if (remaining != 0) throw new InvalidDataException("Unity 文件不完整");
     }
 
-    static byte[] ReadLocal(string path)
-    {
-        using var file = File.OpenRead(path);
-        if (file.Length != EngineSize)
-            throw new InvalidDataException("Unity 文件大小不符  请核对 Download 中的文件版本");
-        return ReadUnity(file, CancellationToken.None);
-    }
-
-    static byte[] DownloadUnity()
+    static void DownloadUnity(bool libraries, Stream output)
     {
         using var timeout = new CancellationTokenSource();
         timeout.CancelAfter(TimeSpan.FromSeconds(120));
         using var client = new HttpClient();
-        using var body = client.GetStreamAsync(new Uri(EngineUrl), timeout.Token).GetAwaiter().GetResult();
-        return ReadUnity(body, timeout.Token);
+        var uri = new Uri(libraries ? LibraryUrl : EngineUrl);
+        using var body = client.GetStreamAsync(uri, timeout.Token).GetAwaiter().GetResult();
+        ReadBounded(body, output, timeout.Token, libraries);
     }
 
-    static byte[] GetUnity()
+    static string GetDependency(bool libraries)
     {
-        string cache = Path.Combine(WorkRoot(), "unity-2019-4-38-arm64.cache");
+        libraryStep = libraries;
+        int size = libraries ? LibrarySize : EngineSize;
+        string digest = libraries ? LibraryHash : EngineHash;
+        string cache = Path.Combine(WorkRoot(), libraries ? "unity-libraries-2019-4-38.cache" : "unity-2019-4-38-arm64.cache");
         if (File.Exists(cache))
         {
-            try { return ReadLocal(cache); }
+            try { CheckFile(cache, size, digest); return cache; }
             catch (InvalidDataException) { File.Delete(cache); }
         }
-        string local = Path.Combine(Android.OS.Environment.ExternalStorageDirectory.AbsolutePath, "Download", EngineFile);
-        // Do not silently go online if the user's local copy is damaged.
-        var data = File.Exists(local) ? ReadLocal(local) : DownloadUnity();
-        File.WriteAllBytes(cache, data);
-        CheckFile(cache, EngineSize, EngineHash);
-        return data;
+        string downloads = Path.Combine(Android.OS.Environment.ExternalStorageDirectory.AbsolutePath, "Download");
+        string local = Path.Combine(downloads, libraries ? LibraryFile : EngineFile);
+        if (libraries && !File.Exists(local)) local = Path.Combine(downloads, LibraryOriginal);
+        // Never write to shared storage. Keep valid cached files across failures
+        // of the other download. A killed process leaves an untrusted cache
+        // that must pass the same size and digest checks on the next launch.
+        bool created = false;
+        try
+        {
+            using (var output = File.Open(cache, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                created = true;
+                if (File.Exists(local))
+                {
+                    using var input = File.OpenRead(local);
+                    if (input.Length != size) throw new InvalidDataException("Unity 文件大小不符");
+                    ReadBounded(input, output, CancellationToken.None, libraries);
+                }
+                else DownloadUnity(libraries, output);
+            }
+            CheckFile(cache, size, digest);
+            return cache;
+        }
+        catch
+        {
+            if (created && File.Exists(cache)) File.Delete(cache);
+            throw;
+        }
     }
+
+    static string GetUnity() => GetDependency(false);
+    static string GetLibraries() => GetDependency(true);
 
     static void WriteUnity(string path)
     {
-        var file = GetUnity();
+        using var file = File.OpenRead(GetUnity());
         // Only the ZIP_STORED header and directory metadata from package.py
         // are included here. No bytes from the engine are part of either.
         // This reproduces a deterministic ZIP and permits a second full
@@ -118,7 +117,7 @@ internal static partial class IslandOffline
         var directory = Convert.FromBase64String("UEsBAhQDFAAAAAAAAABvWUVQaGeQGmQBkBpkARUAAAAAAAAAAAAAAIABAAAAAGFybTY0LXY4YS9saWJ1bml0eS5zb1BLBQYAAAAAAQABAEMAAADDGmQBAAA=");
         using var output = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         output.Write(header, 0, header.Length);
-        output.Write(file, 0, file.Length);
+        file.CopyTo(output);
         output.Write(directory, 0, directory.Length);
     }
 }

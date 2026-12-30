@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 version=$(cat VERSION)
 case "${1:-}" in
     --full) output="IslandCoop-$version-android-full.apk" ;;
-    --fix) output="IslandCoop-Android-403-test1.apk" ;;
+    --fix) output="IslandCoop-Android-403-test2.apk" ;;
     "") output="IslandCoop-$version-android.apk" ;;
     *) echo "Usage  bash Phone/build.sh [--full or --fix]" >&2; exit 2 ;;
 esac
@@ -27,7 +27,7 @@ sources=""
 fix_sha=""
 if [ "${1:-}" = --fix ]; then
     python3 Phone/Offline/bundle.py --write "$tmp/assets"
-    fix_sha=$(sha256sum "$tmp/assets/IslandCoop-Framework-Fix-test1.apk" | cut -d' ' -f1)
+    fix_sha=$(sha256sum "$tmp/assets/IslandCoop-Framework-Fix-test2.apk" | cut -d' ' -f1)
     sources=$(sha256sum "$tmp/assets/Sources.zip" | cut -d' ' -f1)
 elif [ "${1:-}" = --full ]; then
     python3 Phone/full.py --write "$tmp/assets"
@@ -54,7 +54,12 @@ run_aapt2(){
     LD_LIBRARY_PATH="$tools/unpacked/usr/lib/aarch64-linux-gnu/android:$tools/unpacked/usr/lib/aarch64-linux-gnu:${LD_LIBRARY_PATH:-}" "$aapt2_bin" "$@"
 }
 run_aapt2 compile --dir Phone/res -o "$tmp/resources.zip"
-run_aapt2 link -o "$tmp/base.apk" --manifest Phone/AndroidManifest.xml -I "$aaptjar" -A "$tmp/assets" "$tmp/resources.zip"
+manifest=Phone/AndroidManifest.xml
+if [ "${1:-}" = --fix ]; then
+    sed 's/android:versionCode="6001"/android:versionCode="6002"/' "$manifest" > "$tmp/AndroidManifest.xml"
+    manifest="$tmp/AndroidManifest.xml"
+fi
+run_aapt2 link -o "$tmp/base.apk" --manifest "$manifest" -I "$aaptjar" -A "$tmp/assets" "$tmp/resources.zip"
 (cd "$tmp/dex" && touch -t 200001010000 classes.dex && zip -X -q "$tmp/base.apk" classes.dex)
 zipalign -f -p 4 "$tmp/base.apk" "$tmp/aligned.apk"
 keydir=${COOP_KEY_DIR:-"$HOME/.csti-coop-sign"}
@@ -92,6 +97,7 @@ for name in CSTIModLoader IslandCoop; do unzip -p "$tmp/Coop.apk" "assets/$name.
 if [ "${1:-}" = --full ]; then
     python3 Phone/full.py --check "$tmp/Coop.apk"
 elif [ "${1:-}" = --fix ]; then
+    grep -Fq "versionCode='6002'" "$tmp/manifest"
     python3 Phone/Offline/bundle.py --check "$tmp/Coop.apk"
 fi
 cp "$tmp/Coop.apk" "$p/$output"

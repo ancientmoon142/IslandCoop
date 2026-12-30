@@ -1,16 +1,17 @@
-岛屿联机框架助手  非官方测试版
+岛屿联机框架助手  非官方测试版 2
 2026年12月30日
 
 本包仅供 Android ARM64 卡牌生存 热带岛屿使用
 测试目标是 v1.05ac 和 Unity 2019.4.38f1
 不包含游戏  不会自动操作游戏
 请先选准备并校验依赖  该按钮不会改动游戏
-首次需要从上游下载约 23 MB 的 Unity 依赖
-也可以把发布页链接的原文件放入 Download 保留原名
+首次需要从上游取得两份 Unity 依赖  共约 25 MB
+也可以把发布页链接的两个原文件放入 Download 保留原名
 确认能恢复完整存档和 OBB 备份前请勿点 Patch
 手机端 Patch 会重装游戏并清除游戏数据
 还原原版应用不会还原存档
-游戏首次启动仍可能需要其他依赖
+首次授予游戏存储权限后请完全退出再启动
+上游部分库只按 4 KB 对齐  16 KB 内存页机型可能无法启动
 框架包和警告列表已内置  不用查询 GitHub 版本接口
 
 Unofficial Android installer derivative by IslandCoop contributors
@@ -30,14 +31,24 @@ https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1
 See Loader-LICENSE.txt and Loader-NOTICE.txt
 The redistributed archive is unmodified and includes the dotnet license
 and third party notices in its dotnet directory
+The installer stages a private copy for this game with two replacement files
+Island.Bootstrap.so contains the Android storage and asset copy changes
+Island.Generator.dll uses local libraries and checks their contents
+These changes are by IslandCoop contributors on 2026-12-30
+The upstream sources and our build scripts are in the source release
+https://github.com/LemonLoader/MelonLoader/tree/92fd9ea97f75b4f7bed7d3c0a489a257095cc9f1
+See NativeSources.zip for the Rust dependency notices and crate sources
+The loader and its components retain their respective licenses
 
-Unity library is not included
-The separate file is obtained on request directly from the upstream release
-or imported from Download after verification against a fixed SHA256 digest
+No Unity libraries are included
+Both files are obtained directly from the upstream repositories on request
+or imported from Download and checked against fixed SHA256 digests
 https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/tag/2019.4.38
 Unity software terms apply to the runtime
 https://unity.com/legal/editor-terms-of-service/software
+Startup archive from Unity Runtime Libraries
+https://github.com/LavaGang/Unity-Runtime-Libraries/tree/499ad151080eed6125db0cbfb42440ba75a5a006
 Unity and all third party materials remain the property of their owners
 
 Corresponding source and build instructions
-https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test1
+https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test2

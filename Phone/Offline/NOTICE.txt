@@ -1,15 +1,16 @@
-岛屿联机离线框架  非官方公开测试版
+岛屿联机离线框架  非官方本地测试版 2
 2026年12月30日
 
 本包仅供 Android ARM64 卡牌生存 热带岛屿使用
 测试目标是 v1.05ac 和 Unity 2019.4.38f1
 不包含游戏  不会自动操作游戏
-请先选校验离线包  该按钮只读取本安装器中的两个内置文件
+请先选校验离线包  该按钮只读取并核验本安装器中的文件
 确认能恢复完整存档和 OBB 备份前请勿点 Patch
 手机端 Patch 会重装游戏并清除游戏数据
 还原原版应用不会还原存档
-游戏首次启动仍可能需要其他依赖
-离线只指本安装器获取框架和 Unity 依赖这一步
+首次授予游戏存储权限后请完全退出再启动
+上游部分库只按 4 KB 对齐  16 KB 内存页机型可能无法启动
+安装器和框架的运行库校验可离线完成  不保证游戏其他功能离线可用
 
 Unofficial Android installer derivative by IslandCoop contributors
 No endorsement by the game developer or framework projects
@@ -28,12 +29,22 @@ https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1
 See Loader-LICENSE.txt and Loader-NOTICE.txt
 The redistributed archive is unmodified and includes the dotnet license
 and third party notices in its dotnet directory
+The installer stages a private copy for this game with two replacement files
+Island.Bootstrap.so contains the Android storage and asset copy changes
+Island.Generator.dll uses local libraries and checks their contents
+These changes are by IslandCoop contributors on 2026-12-30
+The upstream sources and our build scripts are in the source release
+https://github.com/LemonLoader/MelonLoader/tree/92fd9ea97f75b4f7bed7d3c0a489a257095cc9f1
+See NativeSources.zip for the Rust dependency notices and crate sources
+The loader and its components retain their respective licenses
 
 Unity runtime support file from the MelonLoader dependencies release
 https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/tag/2019.4.38
-The unmodified ARM64 file is stored in a local Unity dependencies ZIP
+The unmodified ARM64 file and the startup archive are for private local use only
 See UnityDependencies-LICENSE.txt for the upstream project license
+Startup archive from Unity Runtime Libraries
+https://github.com/LavaGang/Unity-Runtime-Libraries/tree/499ad151080eed6125db0cbfb42440ba75a5a006
 Unity and all third party materials remain the property of their owners
 
 Corresponding source and build instructions
-https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test1
+https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test2

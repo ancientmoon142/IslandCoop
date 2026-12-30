@@ -15,9 +15,9 @@ test_compile() {
     dotnet "${csc[0]}" -nologo -deterministic -optimize+ -nostdlib -warnaserror+ "${refs[@]/#/-r:}" "$@"
 }
 if [ "${CSTI_DIRECT:-1}" = 1 ]; then
-    apk=${1:-IslandCoop-Framework-Fix-test1.apk}
+    apk=${1:-IslandCoop-Framework-Fix-test2.apk}
 else
-    apk=${1:-IslandCoop-Offline-Installer-test1.apk}
+    apk=${1:-IslandCoop-Offline-Installer-test2.apk}
 fi
 python3 "$src/package.py" "$apk"
 dotnet tools/Builder.dll work/Packaged.dll
@@ -36,3 +36,4 @@ if [ -n "${CSTI_SECOND_RUNTIME:-}" ]; then
     mkdir "$OFFLINE_TEST_ROOT"
     "$CSTI_SECOND_RUNTIME" "$fixture/Test.dll" "${args[@]}"
 fi
+bash "$src/Startup/test.sh" "$fixture"

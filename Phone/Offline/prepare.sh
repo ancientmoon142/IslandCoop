@@ -39,6 +39,10 @@ if [ "${CSTI_DIRECT:-1}" = 0 ]; then
         echo "Private build requires your local file in downloads/libunity.so.arm64-v8a" >&2
         exit 2
     fi
+    if [ ! -f downloads/UnityDependencies_2019.4.38.zip ]; then
+        echo "Private build requires your local file in downloads/UnityDependencies_2019.4.38.zip" >&2
+        exit 2
+    fi
     fetch_pinned downloads/unity-license f412d80541036fc696650727795bb4af0dfbe4e2ed4d70ebeee1dd009d7cd266 \
         https://raw.githubusercontent.com/LavaGang/MelonLoader.UnityDependencies/3b210a83b6dad468c59d5a31789f77bfafcc161b/LICENSE.md
 fi

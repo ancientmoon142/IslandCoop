@@ -8,12 +8,13 @@ import subprocess
 import tempfile
 import zipfile
 
-from bundle import COMBINED, FRAMEWORK, HERE, ROOT, public_binary, sources
+from bundle import COMBINED, FRAMEWORK, HERE, ROOT, RUNTIME_SUM, RUNTIME_ZIP, public_binary, sources
+from Native.notices import verified as native_notices
 from audit import require
 from verify_release import digest, manifest, safe_members
 
-PAIR = "IslandCoop-Android-403-test1.zip"
-SOURCES = "IslandCoop-Framework-Fix-test1-source.zip"
+PAIR = "IslandCoop-Android-403-test2.zip"
+SOURCES = "IslandCoop-Framework-Fix-test2-source.zip"
 LITE = "IslandCoop-0.6.0-rc.1-android.apk"
 OLD_SOURCE = "IslandCoop-0.6.0-rc.1-source.zip"
 OLD = {
@@ -23,6 +24,11 @@ OLD = {
 PAYLOADS = {
     "CSTIModLoader.dll": "49309fa995a5824868151fb2d208397767f76c03c67b2e4c297c51bcdf0475c6",
     "IslandCoop.dll": "381046ebd0e8ba2afe26b7f148e5badbed1b8e8e2c5174502730c324c11985e0",
+}
+STARTUP = {
+    "Island.Bootstrap.so": "63748015aff84ab142b0782cd58e03a2b95ccd77aedf535b6417d29b43b78bce",
+    "Island.Generator.dll": "db800339764604178d27a3ff3e0b579f9972d9d310b5d8b8e0d3b004bda5749c",
+    "NativeSources.zip": "f0a81e81d452ab60bf7a178f75863b94a21f2b142f3c9baad56f02b5eddde85d",
 }
 CERT = "SIGNING-CERT.crt"
 INSTALLER_CERT = "FRAMEWORK-SIGNER.crt"
@@ -88,12 +94,16 @@ def check_content(data):
             "Mismatched framework signer")
     require(data["LICENSE"] == (ROOT / "LICENSE").read_bytes(), "License mismatch")
     require(data["RELEASE.md"] == (HERE / "RELEASE.md").read_bytes(), "Release description mismatch")
+    require(len(data[FRAMEWORK]) <= 64 * MIB, "Installer exceeds the helper export limit")
     with zipfile.ZipFile(io.BytesIO(data[FRAMEWORK])) as z:
         names = safe_members(z, 160 * MIB)
-        require(len(names) == 984 and not any("libunity.so" in n or "unity-arm64.zip" in n for n in names),
+        require(len(names) == 987 and not any("libunity.so" in n or "unity-arm64.zip" in n or "2019.4.38.zip" in n for n in names),
                 "Unexpected runtime or extra files")
         require(digest(z.read("assets/IslandOffline/melon_data.zip")) ==
                 "1c8bab9b0bf7a462f5efe03e8dc253f0f520357915641669d0910f6a9800f3a6", "Wrong framework")
+        crates = native_notices(z.read("assets/IslandOffline/NativeSources.zip"))
+        for entry, checksum in STARTUP.items():
+            require(digest(z.read("assets/IslandOffline/" + entry)) == checksum, "Unexpected startup file " + entry)
         require(z.read("assets/IslandOffline/NOTICE.txt") == (HERE / "DIRECT.txt").read_bytes(),
                 "Wrong build notice")
     with zipfile.ZipFile(io.BytesIO(data[COMBINED])) as z:
@@ -116,6 +126,11 @@ def check_content(data):
     with zipfile.ZipFile(io.BytesIO(data[SOURCES])) as z:
         files = safe_members(z, 8 * MIB)
         require(z.read(SUM) == manifest({n: z.read(n) for n in files - {SUM}}), "Source checksum mismatch")
+        require(z.read("NativeSources.zip") == crates, "Mismatched native sources and notices")
+        with zipfile.ZipFile(io.BytesIO(z.read(RUNTIME_ZIP))) as upstream:
+            entries = safe_members(upstream, MIB)
+            require(len(entries) == 68 and digest(manifest({name: upstream.read(name) for name in entries})) == RUNTIME_SUM,
+                    "Missing or modified runtime source")
         require(z.read("BUILD.md") == (HERE / "README.md").read_bytes(), "Build notes mismatch")
     print("PUBLIC_FIX_CONTENT_PASS")
 
