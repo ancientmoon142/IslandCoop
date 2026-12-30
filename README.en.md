@@ -83,6 +83,7 @@ Rest spends time and optional Bond affects loneliness
 
 Maps battles events and backpacks stay local
 Automated checks verify the original Android scene references and exercise the menus using simulated game objects
+The notebook tests open 6934 entries and 7204 description pages per platform across both languages
 Live gameplay on Windows Proton Android and four physical devices still needs verification
 
 [Build](docs/BUILD.md)　[Testing](docs/TESTING.md)　[Verification](docs/RELEASE.md)　[Third party notices](THIRD_PARTY_NOTICES.md)　[GPLv3](LICENSE)

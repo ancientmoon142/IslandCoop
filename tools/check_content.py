@@ -192,7 +192,10 @@ def main():
         require(len(output) == 1 and re.fullmatch(r"CATALOGUE_PASS [a-zA-Z0-9= ]+", output[0]),
                 "Unexpected catalogue result")
         print(platform, output[0], flush=True)
-        counts.append(int(re.search(r"goalRoundTrips=([0-9]+)", output[0])[1]))
+        report = {key: int(value) for key, value in re.findall(r"([a-zA-Z]+)=([0-9]+)", output[0])}
+        require(report["notebook"] == report["descriptions"] == report["goalRoundTrips"] and
+                report["notePages"] >= report["notebook"] and report["chapters"] == 26, "Incomplete UI coverage")
+        counts.append(report["goalRoundTrips"])
     require(counts[0] == counts[1] and counts[0] > 0, "Inconsistent goal totals")
     for label, source, target in (("desktop", desktop, android), ("android", android, desktop)):
         print(label, cross_play(payload, source, target, counts[0]), flush=True)

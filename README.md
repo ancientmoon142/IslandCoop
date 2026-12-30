@@ -89,6 +89,8 @@ WINEDLLOVERRIDES="winhttp.dll=n,b" %command%
 
 自动测试使用模拟游戏对象 通过真实网络回环检查电脑和安卓四进程混合组队
 
+原版样本的 1908 张卡牌和其余注册条目均已在两端模拟打开 包含中英文说明和翻页测试
+
 尚未完成 Windows 和 Proton 原游戏 手机系统选择器 真实存档写入及四台物理设备验收
 
 [测试范围](docs/TESTING.md)　[源码构建](docs/BUILD.md)　[下载校验和回退](docs/RELEASE.md)　[协议](docs/PROTOCOL.md)　[加载器](docs/LOADER.md)

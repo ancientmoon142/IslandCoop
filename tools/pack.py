@@ -91,6 +91,9 @@ def check_records(source):
             perks = counts.get("perks", 0)
             profiles = 2 + perks + perks * (perks - 1) // 2
             goals = counts["goalRoundTrips"]
+            require(counts.get("notebook") == goals and counts.get("descriptions") == goals and
+                    counts.get("notePages", 0) >= goals and counts.get("taps", 0) >= 4 * goals and
+                    counts.get("chapters") == 26, "Missing notebook traversal for " + platform)
             require(perks > 0 and counts.get("profiles") == profiles and counts.get("rejections") == 3 * profiles,
                     "Incomplete custom profile verification")
             require(counts.get("supplies", 0) + counts.get("blocked", 0) == 31 and counts.get("furniture") == 7,
@@ -173,6 +176,7 @@ def build(temp):
                  f"固定物资中 {content['supplies']} 项通过模拟存取 {content['blocked']} 项受限 "
                  f"每端检查 {content['profiles']} 种自建角色配置 拒绝 {content['rejections']} 次不匹配的存档检查 "
                  f"每端中英文共 {content['goalRoundTrips']} 次目标编解码 "
+                 f"模拟点击 {content['taps']} 次 打开 {content['notebook']} 个条目和 {content['notePages']} 页说明 "
                  f"跨端双向各 {(content['goalRoundTrips'] + 3) // 4} 轮四人队伍请求与回复")
     report = f"""# IslandCoop {VERSION} 构建验证
 

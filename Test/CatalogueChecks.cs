@@ -22,6 +22,7 @@ public static partial class Tests
     static async Task RunCatalogue()
     {
         var records = LoadCatalogue(Console.ReadLine());
+        var walk = WalkNotebook();
         var index = UniqueIDScriptable.AllUniqueObjects;
         var source = typeof(GuideEntry).GetProperty("Source", BindingFlags.NonPublic | BindingFlags.Instance);
         var explain = typeof(Game).GetMethod("Explain", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -193,12 +194,16 @@ public static partial class Tests
             ++supplies;
         }
         Require(furniture == 7 && supplies + blocked == Materials.Count, "supply coverage");
+        Require(walk.Entries == total && walk.Descriptions == total && walk.Pages >= total &&
+            walk.Chapters == (int)Shelf.Related * 2, "incomplete notebook traversal");
         var profiles = CheckCatalogueProfiles();
         Console.WriteLine("CATALOGUE_PASS registered=" + index.Count + " cards=" + index.Values.OfType<CardData>().Count() +
             " presets=" + choices.Length + " perks=" + perks.Count + " articles=" + articles + " pages=" + pages +
             " stages=" + index.Values.OfType<CardData>().Sum(c => c.BlueprintStages.Length) + " requirements=" + expected +
             " liquids=" + liquids + " languages=2 rows=" + total + " links=" + links + " actions=" + actionCount + " resultLinks=" + resultLinks + " notes=" + noteCount / 2 +
             " goalRoundTrips=" + goals + " furniture=" + furniture + " supplies=" + supplies + " blocked=" + blocked +
-            " profiles=" + profiles.Profiles + " rejections=" + profiles.Rejections);
+            " profiles=" + profiles.Profiles + " rejections=" + profiles.Rejections +
+            " notebook=" + walk.Entries + " descriptions=" + walk.Descriptions + " notePages=" + walk.Pages +
+            " taps=" + walk.Taps + " chapters=" + walk.Chapters);
     }
 }

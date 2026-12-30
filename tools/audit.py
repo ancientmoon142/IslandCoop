@@ -43,7 +43,7 @@ REQUIRED = {
     "Test/CatalogueProfiles.cs", "Test/CatalogueTeams.cs",
     "Test/Catalogue.cs", "Test/CatalogueChecks.cs", "Desktop/Tests/Schema.cs",
     "tools/check_content.py", "tools/game_catalogue.py", "tools/scene_ui.py",
-    "Mod/OriginalUI.cs", "Mod/NativeBook.cs", "Test/NativeMenu.cs",
+    "Mod/OriginalUI.cs", "Mod/NativeBook.cs", "Test/NativeMenu.cs", "Test/NotebookWalk.cs",
     "Desktop/Fixtures/UGUI/Template.cs", "Desktop/Fixtures/Core/SceneObjects.cs",
     "CoreStub/Interop/Interop.csproj", "CoreStub/Interop/Bridge.cs",
 }
