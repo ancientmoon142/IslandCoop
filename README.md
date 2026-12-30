@@ -1,64 +1,92 @@
-# IslandCoop   岛屿联机
+# IslandCoop 岛屿联机
 
-[English](README.en.md)   [手机速查](快速开始.txt)   [完整说明](使用说明.txt)   [构建](docs/BUILD.md)   [测试范围](docs/TESTING.md)   [GPLv3](LICENSE)
+卡牌生存 热带岛屿的非官方局域网协作模组
 
-**0.5.0-rc.1   公开测试候选版**
-为《卡牌生存：热带岛屿》Android 版开发的非官方模组加载器和 2 至 4 人局域网协作模组。房主可以先独自开房。每台手机使用自己的原版角色和存档，在游戏内通过 `Mods` 和 `Co-op` 菜单操作。
+支持 Windows x64 使用 Proton 的 Linux 和 Steam Deck 以及 Android ARM64
 
-> [!WARNING]
-> 请先备份并确认能够恢复存档。LemonLoader 的手机端 Patch 会清除游戏应用数据，详见[框架安装说明](https://github.com/LemonLoader/MelonLoader/wiki/Installation)。使用可舍弃的测试存档。安装助手只负责检查和复制模组，无法替你备份或配置框架。
+每人使用自己的角色和存档 含房主共二至四人 房主也可以先独自开房
 
-## 一起玩什么
+**0.6.0-rc.1 公开测试版**　[English](README.en.md)　[玩法手册](docs/CONTENT.md)　[发布页](https://github.com/ancientmoon142/IslandCoop/releases/tag/v0.6.0-rc.1)
 
-  **并行分工**　如果甲采集 60 分钟、乙做饭 30 分钟，队伍已用 60 分钟，乙还可以排 30 分钟任务。点分工表里的队友可对齐结束时刻。计划本身不推进游戏时间。
+## 选一个下载
 
-  **共同生活**　同一地点、同一时间段的同行可以减缓孤独感。双方都安排交谈会进一步改善。每位玩家自己决定是否启用，默认关闭。
+| 适合谁 | 文件 | 使用方法 |
+| --- | --- | --- |
+| 给全队准备 | [整队合集 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-team.zip) | 解压后先看 START.txt 电脑用 PC 目录 手机用 Android 里的 APK |
+| 只用电脑 | [电脑整合包 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-win-linux.zip) | 自带安装程序 BepInEx 5 x64 和插件 |
+| 只用手机 | [安卓整合助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android-full.apk) | 含模组和可导出的原版 LemonLoader 安装工具 |
+| 电脑已有兼容框架 | [仅电脑插件 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-plugin-only.zip) | 复制插件并保留已有框架 |
+| 手机已有框架 | [安卓轻量助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android.apk) | 检查目录后安装模组 |
 
-  **营地互助**　按地点发出材料需求，确认存入或领取一张合格的地面卡牌。仓库有预留、存档核对和中断恢复。合格候选共 24 种材料和 7 种简易设施，实际可转移范围还受原游戏状态限制。
+各包均需自备原版游戏 升级前用旧版完成交接 取回仓库物资 备份存档和模组目录
 
-  **观察队伍**　查看地点、工种、行动、信号、天气、设施和在建项目。地图、战斗、事件、角色背包和日期在各自存档中推进。房主保存公共仓库，游戏世界没有整体同步。
+所有玩家一起升级到协议 7 自建角色的仓库按角色配置分开 旧库存不会自动合并
 
-## 支持范围
+## 电脑安装
 
-| 项目 | 目标或限制 |
+退出游戏 将整合包完整解压到空目录
+
+**Windows** 双击 `IslandCoop-Windows.exe` 核对游戏目录后确认
+
+**Linux 和 Steam Deck** 在桌面模式打开解压目录 运行 `bash IslandCoop-Linux.sh`
+
+在 Steam 游戏属性里启用 Proton 并将下行复制到启动选项
+
+```text
+WINEDLLOVERRIDES="winhttp.dll=n,b" %command%
+```
+
+从 Steam 启动游戏 按 **F8** 或点 **Coop** 打开面板 点 **中文** 切换语言
+
+[电脑安装与排查](docs/DESKTOP.md)　[Proton 启动设置](https://docs.bepinex.dev/master/articles/advanced/steam_interop.html)
+
+## 手机安装
+
+> **手机端 Patch 会清除游戏应用数据**
+
+> 请先确认备份可以恢复 没有可恢复的备份时请勿 Patch
+
+> [框架官方安装说明](https://github.com/LemonLoader/MelonLoader/wiki/Installation)
+
+1. Android 10 起 ARM64 目标游戏 v1.05ac 框架 LemonLoader 0.6.5.1
+2. 打开岛屿联机助手 首次安装点 **导出官方框架安装包** 从文件管理器打开导出的 APK 并按说明联网配置框架 已装匹配框架时跳过这一步
+3. 进入主菜单后完全退出游戏 回助手选 **选择目录并检查** 选择内部存储中的 `MelonLoader` 目录 点 **安装联机模组**
+4. 游戏内打开 **Mods** 选择 **IslandCoop** 与助手逐组核对完整校验值 确认可信后点 **Load once** 五秒内再点 **Run trusted DLL** 每次重启都需确认
+
+[手机速查](快速开始.txt)　[手动安装和交接恢复](使用说明.txt)
+
+## 开局和组队
+
+打开 **岛屿手册** 比较猎人 农夫 游客和人鱼 可以复制特质到自建方案 再在原版新游戏里创建角色
+
+各自读档并保存一次 房主选择营地并创建局域网房间 点 **PIN** 展开房间信息
+
+队友填写房主私有 IPv4 和六位房间码 逐组核对房主屏幕上的四组校验码 十六位全部相同才确认
+
+只使用可信局域网 默认 TCP 41835 不做公网端口转发
+
+| 想一起做什么 | 从哪里开始 |
 | --- | --- |
-| 系统 | Android 10 起，ARM64。原游戏内的 Android 10 真机验收待完成 |
-| 游戏 | `com.winterspringgames.survivaljourney`，v1.05ac，核对样本 versionCode 133 |
-| 引擎 | Unity 2019.4.38f1，IL2CPP |
-| 框架 | [LemonLoader 0.6.5.1](https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1)，单独获取 |
-| 连接 | 同一可信局域网，私有 IPv4，TCP 41835，协议 6，TLS 1.2 或 1.3 |
-| 测试 | Android 15 手机上运行过四进程测试，游戏接口使用测试替身。四台手机实机同玩仍待验证 |
+| 一起准备开局 | 角色与开局里查看预设物品和特质 自建方案支持本地保存 |
+| 合作建造 | 制作与建造里点蓝图和相关内容 查看现有数量 用缺额发布需求 队友点我来帮忙 |
+| 查游戏内容 | 十三个手册章节覆盖全部十二类原版卡牌 还有指南 日志 遭遇 技能 行动和解锁提示 |
+| 安排工作 | 选择工种 对齐队友结束时间 采集六十分钟和做饭三十分钟可以并行完成 |
+| 交换物资 | 从公共仓库确认交接 扩展仓库支持更多没有额外状态的普通堆叠物品 |
 
-## 手机上手
+每人保留自己的地图 战斗 事件和背包 目标和分工不会代做动作
 
-1. 备份游戏和联机数据。升级旧版前完成所有交接，取出旧仓库物资。所有队友使用同一版程序。
-2. 自行配置匹配的框架，先运行到游戏主菜单，再完全退出。若已经配置好匹配版本，可以直接进行下一步。
-3. 在同一发行版取得 **IslandCoop-0.5.0-rc.1-android.apk**。打开「岛屿联机助手」，选择内部存储中的 `MelonLoader` 或其下的游戏包名目录，检查后安装。也可按[完整说明](使用说明.txt)手动放入两个 DLL。
-4. 游戏内点右上角 `Mods`，切换到 `IslandCoop`。逐组核对完整 SHA-256，点 `Load once`，在 5 秒内再点 `Run trusted DLL`。每次重启均需确认。未知 DLL 可以执行代码，请勿加载。
-5. 各自载入测试存档并保存一次。点左侧 `Co-op`，可切换「中文 / CN」。房主选营地并点 `Host LAN`，点 `PIN` 展开房间信息。队友输入房主地址和六位房间码，点 `Join LAN`。
-6. **核对房主屏幕的四组校验码**。16 位完全一致才点 `Same code`。有差异就取消。新开房间会更换身份，重连检测到身份变化会停止。
+陪伴默认关闭 启用会改变孤独感 休息会消耗时间 交接会改动真实卡牌并自动保存
 
-先试分工和信号。开启陪伴会调整本机角色的孤独感，物资交接会调用原游戏自动保存，休息会消耗原游戏时间。没有可恢复的备份时请保留只读玩法。
+请先用可舍弃的存档试用 完成交接再离开 房间不会同步整个游戏世界
 
-## 下载与复核
+## 测试和维护
 
-| 发行文件 | 用途 |
-| --- | --- |
-| `*-android.apk` | 离线安装助手，内含两个 DLL 和 GPLv3 全文 |
-| `*-mod.zip` | 手动安装的目录结构、许可、说明和文件校验值 |
-| `*-source.zip` | 对应版本完整源码、测试、构建和打包工具 |
-| `SHA256SUMS.txt` 和签名 | [核对下载和签名](docs/RELEASE.md) |
+自动测试使用模拟游戏对象 通过真实网络回环检查电脑和安卓四进程混合组队
 
-发行包不含游戏 APK、游戏内容、存档、第三方安装器或签名私钥。仅使用你有权使用且来源可靠的游戏副本。助手的离线检查无法保证第三方游戏包安全。
+尚未完成 Windows 和 Proton 原游戏 手机系统选择器 真实存档写入及四台物理设备验收
 
-## 参与维护
+[测试范围](docs/TESTING.md)　[源码构建](docs/BUILD.md)　[下载校验和回退](docs/RELEASE.md)　[协议](docs/PROTOCOL.md)　[加载器](docs/LOADER.md)
 
-  [运行测试和记录真实设备结果](docs/TESTING.md)
+[更新记录](CHANGELOG.md)　[参与维护](CONTRIBUTING.md)　[安全报告](SECURITY.md)　[第三方说明](THIRD_PARTY_NOTICES.md)　[GPLv3](LICENSE)
 
-  [从源码构建](docs/BUILD.md)   [加载器插件接口](docs/LOADER.md)   [协作机制](docs/PROTOCOL.md)
-
-  [更新记录](CHANGELOG.md)   [问题与贡献](CONTRIBUTING.md)   [安全报告](SECURITY.md)
-
-  [发布与回退](docs/RELEASE.md)   [第三方说明](THIRD_PARTY_NOTICES.md)
-
-© 2026 IslandCoop contributors。项目原创代码采用 [GPL-3.0-only](LICENSE)，按现状提供，不作担保。游戏、商标及外部依赖归各自权利人所有。项目与原游戏开发商无隶属关系。
+原创代码由 IslandCoop contributors 按 GPL-3.0-only 发布 项目与游戏开发商无隶属关系

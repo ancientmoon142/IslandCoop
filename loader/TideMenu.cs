@@ -70,7 +70,7 @@ public sealed class TideMenu
             return;
         var m = engine.Mods[index];
         y += step;
-        if (Tap(x, y, bw, step * .85f, $"{index + 1}/{engine.Mods.Count}  {m.Id}  [{m.Status}]  >"))
+        if (Tap(x, y, bw, step * .85f, $"{index + 1} of {engine.Mods.Count}  {m.Id}   {m.Status}"))
         {
             index = (index + 1) % engine.Mods.Count;
             pending = null;
@@ -91,9 +91,9 @@ public sealed class TideMenu
         for (int i = 0; i < 4; i++)
         {
             string group = m.Hash.Substring(i * 16, 16);
-            Tap(x, y + (2 + i) * step, bw, step * .85f, $"{i + 1}/4   {group}");
+            Tap(x, y + (2 + i) * step, bw, step * .85f, $"{i + 1} of 4   {group}");
         }
-        string prompt = pending == m ? "Run trusted DLL? Tap again" : "Load once: " + m.Hash.Substring(0, 12);
+        string prompt = pending == m ? "Run trusted DLL   Tap again" : "Load once   " + m.Hash.Substring(0, 12);
         if (Tap(x, y + step, bw, step * .85f, prompt))
         {
             if (pending == m)

@@ -82,10 +82,27 @@ public final class Check {
             };
         }
     }
+    static byte[] readAsset(java.util.zip.ZipFile zip, String name) throws IOException {
+        try (InputStream in = zip.getInputStream(zip.getEntry("assets/" + name))) {
+            ByteArrayOutputStream data = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int length;
+            while ((length = in.read(chunk)) > 0)
+                data.write(chunk, 0, length);
+            return data.toByteArray();
+        }
+    }
     public static void main(String[] args) throws Exception {
         host = Files.readAllBytes(Paths.get("refs/MelonLoader.dll"));
         loader = Files.readAllBytes(Paths.get("Build", LOADER));
         plugin = Files.readAllBytes(Paths.get("Build", MOD));
+        byte[] sample = "local export".getBytes("UTF-8");
+        String expected = digest(sample);
+        ByteArrayOutputStream exported = new ByteArrayOutputStream();
+        ok(Export.copy(new ByteArrayInputStream(sample), exported, expected) == sample.length &&
+                Arrays.equals(exported.toByteArray(), sample), "stream and verify a local export");
+        refused(() -> Export.copy(new ByteArrayInputStream(new byte[0]), null, expected), "reject empty export");
+        refused(() -> Export.copy(new ByteArrayInputStream(sample), null, digest(loader)), "reject export mismatch");
         Memory fs = new Memory();
         ok(root(fs, ROOT).equals(ROOT) && root(fs, "primary:MelonLoader").equals(ROOT),
                 "selected local game or loader folder");
@@ -170,6 +187,32 @@ public final class Check {
             ok(up.files.entrySet().stream().anyMatch(
                        e -> e.getKey().endsWith(".bak") && Arrays.equals(e.getValue(), prev)),
                     "old " + v + " DLL retained as backup");
+        }
+        Path apk = Paths.get("Phone/out/IslandCoop-" + OLD5_VERSION + "-android.apk");
+        if (Files.isRegularFile(apk)) {
+            Memory previous = new Memory();
+            byte[] oldLoader, oldMod;
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apk.toFile())) {
+                oldLoader = readAsset(zip, LOADER);
+                oldMod = readAsset(zip, MOD);
+            }
+            previous.files.put(L, oldLoader);
+            previous.place(oldMod);
+            Report old = previous.engine().inspect();
+            ok(OLD5_VERSION.equals(old.loaderVersion) && OLD5_VERSION.equals(old.version) && old.isUpgrade(),
+                    "recognize both original " + OLD5_VERSION + " APK payloads");
+            previous.failMod = true;
+            refused(() -> previous.engine().install(), "interrupted " + OLD5_VERSION + " paired update");
+            ok(Arrays.equals(previous.files.get(L), oldLoader) && Arrays.equals(previous.files.get(A), oldMod),
+                    "recover both " + OLD5_VERSION + " DLLs");
+            previous.failMod = false;
+            ok(previous.engine().install().ready && Arrays.equals(previous.files.get(L), loader)
+                            && Arrays.equals(previous.files.get(A), plugin),
+                    "retry " + OLD5_VERSION + " paired update");
+            for (byte[] payload : new byte[][] {oldLoader, oldMod})
+                ok(previous.files.entrySet().stream().anyMatch(
+                           e -> e.getKey().contains("." + OLD5_VERSION + "-") && e.getKey().endsWith(".bak")
+                                   && Arrays.equals(e.getValue(), payload)), "verified " + OLD5_VERSION + " backup");
         }
         clean.dirs.add(T + "/IslandCoop");
         clean.files.put(T + "/IslandCoop/runtime.txt",

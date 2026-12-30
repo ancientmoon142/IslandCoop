@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-only
-using System.Text.Json.Serialization;
 namespace Island;
 
 public enum Progress
@@ -22,7 +21,7 @@ public sealed class Exchange
     public Ticket? Pending => ticket;
     public string Status { get; private set; } = "Shared ground supplies";
     public bool Review => ticket?.State == Progress.Review;
-    static bool Profile(string? key) => key is { Length: 64 } && key.All(char.IsAsciiHexDigit);
+    static bool Profile(string? key) => key is { Length: 64 } && key.All(Compat.HexDigit);
     public Exchange(string directory, Guid world)
     {
         World = world;
@@ -32,7 +31,7 @@ public sealed class Exchange
         {
             lastMove = Files.Read<TransferMark>(markFile);
             if (!Profile(lastMove.Key) || lastMove.Token == Guid.Empty || lastMove.Clock < 0 ||
-               !Room.Label(lastMove.Site, 140) || lastMove.Item < 0 || lastMove.Item >= Materials.Count || lastMove.SavedCount is < 0 or > 12000)
+               !Room.Label(lastMove.Site, 140) || !Materials.Valid(lastMove.Item, lastMove.Extra) || lastMove.SavedCount is < 0 or > 12000)
                 throw new InvalidDataException("Bad transfer checkpoint");
         }
         else if (File.Exists(markFile + ".new"))
@@ -45,7 +44,7 @@ public sealed class Exchange
         }
         var t = Files.Read<Ticket>(file);
         if (!Profile(t.SaveKey) || t.Clock < 0 || t.Order == null || t.Before == null || t.Order.World != world || !Camp.Valid(t.Order) ||
-           t.Before.Item != t.Order.Item || t.Before.Count is < 0 or > 12000 || t.Order.Direction == Direction.Store && t.Before.Count == 0 || !Enum.IsDefined(t.State) || t.Order.Phase != Phase.Reserve)
+           t.Before.Item != t.Order.Item || t.Before.Extra != t.Order.Extra || t.Before.Count is < 0 or > 12000 || t.Order.Direction == Direction.Store && t.Before.Count == 0 || !Compat.Defined(t.State) || t.Order.Phase != Phase.Reserve)
             throw new InvalidDataException("Unreadable transaction");
         // A crash after entering the game call is ambiguous. Never issue the call again.
         ticket = t;
@@ -86,8 +85,8 @@ public sealed class Exchange
         RequireCurrent(game, r, t.SaveKey, false);
         if (r.Clock < t.Clock)
             throw new Refused("Earlier save - check backup");
-        int count = game.SaveMove(t.SaveKey, r, t.Order.Item);
-        var mark = new TransferMark(t.SaveKey, r.Clock, t.Order.Token, t.Order.Site, t.Order.Item, count);
+        int count = game.SaveMove(t.SaveKey, r, t.Order.Item, t.Order.Extra);
+        var mark = new TransferMark(t.SaveKey, r.Clock, t.Order.Token, t.Order.Site, t.Order.Item, count, t.Order.Extra);
         Files.Write(markFile, mark);
         lastMove = mark;
         Save(t with
@@ -97,7 +96,7 @@ public sealed class Exchange
         });
         Status = "Saved - confirming with host";
     }
-    public void Start(Game game, Reading current, CampView camp, Direction dir, int item, long now)
+    public void Start(Game game, Reading current, CampView camp, Direction dir, int item, long now, string? extra = null)
     {
         if (ticket != null || camp.Id != World || camp.Site != current.Site || current.Job == Job.Travel)
             throw new Refused("Check location");
@@ -105,16 +104,18 @@ public sealed class Exchange
         if (Directory.Exists(directory) && Directory.EnumerateFiles(directory, "order-*.json*")
             .Any(f => f.EndsWith(".json", StringComparison.Ordinal) || f.EndsWith(".json.new", StringComparison.Ordinal)))
             throw new Refused("Finish previous island order");
-        if (!Enum.IsDefined(dir) || item < 0 || item >= Materials.Count || dir == Direction.Take && camp.Stock[item] <= 0)
+        if (!Compat.Defined(dir) || !Materials.Valid(item, extra) ||
+            dir == Direction.Take && (extra == null ? camp.Stock[item] <= 0 :
+                camp.More?.Rows.Any(line => line.Card == extra && line.Count > 0) != true))
             throw new Refused("No item in camp");
         string key = game.SaveKey ?? throw new Refused("Save your game first");
         RequireCurrent(game, current, key);
-        var itemBefore = game.Inspect(item, dir);
-        var o = new Order(Guid.NewGuid(), World, current.Site, current.Character, item, dir, Phase.Reserve);
+        var itemBefore = game.Inspect(item, dir, extra);
+        var o = new Order(Guid.NewGuid(), World, current.Site, current.Character, item, dir, Phase.Reserve, extra);
         Save(new(o, itemBefore, Progress.Asking, key, current.Clock));
         restored = false;
         started = now;
-        Status = "Reserving " + Materials.Label(item);
+        Status = "Reserving " + (extra == null ? Materials.Label(item) : "card");
     }
     public Order? Outgoing(Reading r)
     {
@@ -135,7 +136,7 @@ public sealed class Exchange
         RequireCurrent(game, r, t.SaveKey, false);
         if (r.Clock < t.Clock)
             throw new Refused("Earlier save - check backup");
-        int count = game.Inventory().FirstOrDefault(b => b.Item == t.Order.Item)?.Count ?? 0;
+        int count = game.Inventory(t.Order.Extra != null).FirstOrDefault(b => b.Item == t.Order.Item && b.Extra == t.Order.Extra)?.Count ?? 0;
         int expected = t.Before.Count + (moved ? (t.Order.Direction == Direction.Store ? -1 : 1) : 0);
         if (count != expected)
             throw new Refused("Card count does not match");
@@ -237,7 +238,7 @@ public sealed class Exchange
             try
             {
                 RequireCurrent(game, r, t.SaveKey);
-                valid = game.Inspect(o.Item, o.Direction) == t.Before;
+                valid = game.Inspect(o.Item, o.Direction, o.Extra) == t.Before;
             }
             catch { }
         if (!valid)
@@ -289,6 +290,9 @@ public sealed partial class Session
     void ClearCamp()
     {
         ClearNeed();
+        ShowStock(null);
+        Withdraw();
+        Helping = null;
         Trade = null;
         Loose = Array.Empty<Bundle>();
         CampOpen = false;
@@ -304,12 +308,21 @@ public sealed partial class Session
     {
         if (now >= observed || r.Site != seenSite)
         {
+            if (r.Site != seenSite)
+            {
+                Loose = OtherLoose = Array.Empty<Bundle>();
+                scanned = 0;
+            }
             seenSite = r.Site;
             scene = Game.Observe();
             observed = now + 2200;
         }
+        CheckGoals(r);
         return r with
         {
+            StockPage = CampOpen && Visible ? StockPage : null,
+            Target = Target,
+            Helping = Helping,
             Call = Call,
             Scene = scene,
             Move = Trade?.Outgoing(r),
@@ -336,16 +349,17 @@ public sealed partial class Session
         scanned = now + 900;
         try
         {
-            Loose = Game.Inventory();
+            if (StockPage == null) Loose = Game.Inventory();
+            else if (Visible) OtherLoose = Game.Inventory(true);
         }
-        catch { Loose = Array.Empty<Bundle>(); }
+        catch { Loose = OtherLoose = Array.Empty<Bundle>(); }
         if (restAt >= 0 && r.Clock != restAt)
             restAt = -1;
         if (restAt >= 0 && now - restSince > 12000)
             CampMessage = "Check the Rest action";
         RestUnits = restAt < 0 ? Game.RestCost(r.Scale) : 0;
     }
-    public void Transfer(Direction dir, int item)
+    public void Transfer(Direction dir, int item, string? extra = null)
     {
         try
         {
@@ -354,7 +368,7 @@ public sealed partial class Session
             var now = Game.Read(job, deadline, effects);
             if (now == null || sessionKey != Game.SaveKey || now.Site != Current.Site || now.Character != Current.Character || now.Clock != Current.Clock)
                 throw new Refused("Game changed");
-            Trade.Start(Game, now, Board.Camp, dir, item, Room.Now);
+            Trade.Start(Game, now, Board.Camp, dir, item, Room.Now, extra);
             CampMessage = "";
             nextRead = 0;
             scanned = 0;

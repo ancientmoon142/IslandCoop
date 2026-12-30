@@ -4,7 +4,7 @@ public static partial class Tests
 {
     static void Ordering()
     {
-        string folder = Directory.CreateTempSubdirectory("csti-ordering-").FullName;
+        string folder = TempFolder("csti-ordering-").FullName;
         try
         {
             var path = Path.Combine(folder, "island.json");

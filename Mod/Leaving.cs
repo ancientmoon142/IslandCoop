@@ -57,7 +57,7 @@ public sealed partial class Overlay
         {
             Tap(T("A transfer is unfinished", "仍有物资交接未完成"), 2);
             Tap(T("Finish it in Camp before leaving", "建议先回到营地完成交接"), 3);
-            Tap(T("Recovery needs this host and the same saves", "恢复需要原房主、原存档和原营地"), 4);
+            Tap(T("Recovery needs this host and the same saves", "恢复需要原房主 原存档和原营地"), 4);
         }
         else
         {

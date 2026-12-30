@@ -24,6 +24,22 @@ public final class OnDevice {
             String ha = (String) hashes.getDeclaredField("LOADER").get(null);
             String hb = (String) hashes.getDeclaredField("MOD").get(null);
             new Install(null, a, b, ha, hb);
+            String sourceHash = (String) hashes.getDeclaredField("SOURCES").get(null);
+            if (!sourceHash.isEmpty()) {
+                for (String name : new String[] {Export.INSTALLER, Export.SOURCES}) {
+                    String expected = name.equals(Export.INSTALLER) ? Export.SHA : sourceHash;
+                    File target = new File(new File(argv[0]).getParentFile(), name);
+                    try (java.io.InputStream from = apk.getInputStream(apk.getEntry("assets/" + name));
+                            java.io.OutputStream to = new java.io.FileOutputStream(target)) {
+                        Export.copy(from, to, expected);
+                    }
+                    try (java.io.InputStream saved = new java.io.FileInputStream(target)) {
+                        if (Export.copy(saved, null, expected) != target.length())
+                            throw new AssertionError("Export length mismatch");
+                    }
+                }
+                System.out.println("PASS ART full installer and source exports verified from the signed APK");
+            }
             byte[] text = Install.bytes(apk.getInputStream(apk.getEntry("assets/LICENSE.txt")), 131072);
             if (!java.util.Arrays.equals(
                         text, java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("LICENSE"))))

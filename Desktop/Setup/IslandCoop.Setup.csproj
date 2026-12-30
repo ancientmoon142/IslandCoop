@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>IslandCoop-Windows</AssemblyName>
+    <Nullable>enable</Nullable>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <EmbeddedResource Include="obj/Payload.txt" LogicalName="Payload" />
+  </ItemGroup>
+</Project>

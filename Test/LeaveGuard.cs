@@ -22,7 +22,7 @@ public static partial class Tests
         Ok(room.RequestLeave(LeaveRisk.Transfer) == LeaveRisk.None, "explicit unfinished transfer exit allowed");
         Throws(() => room.Step(guest, R(), 3), "no transfer admitted after confirmed shutdown");
 
-        string folder = Directory.CreateTempSubdirectory("islandcoop-guard-").FullName;
+        string folder = TempFolder("islandcoop-guard-").FullName;
         var gm = GameManager.Instance = new GameManager();
         GameLoad.Instance = new GameLoad();
         var s = new Session(new Game(), folder) { Visible = true };
@@ -46,8 +46,8 @@ public static partial class Tests
             Press("Stay");
             Ok(s.Active && s.Trade.Pending.Order.Token == token, "cancel exit preserves live transfer");
             Press("Leave");
-            Press("Hide Co-op");
-            Press("Co-op");
+            Press("Hide Coop");
+            Press("Coop");
             Press("Leave");
             Ok(s.Active, "hiding the panel clears pending exit consent");
             Press("Leave anyway");

@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 
 from audit import audit_path, require
-from verify_release import NAME, safe_members, verify
+from verify_release import DESKTOP, FULL, NAME, TEAM, safe_members, verify
 
 
 def refused(check, why):
@@ -27,6 +27,8 @@ def source_guards():
     refused(lambda: audit_path("dist/Installer.apk", b"sample\n"), "compiled binary in source")
     refused(lambda: audit_path("config/last-transfer.json", b"{}\n"), "player record in source")
     refused(lambda: audit_path("Fault.cs", b"unauthorized example\n"), "missing source license")
+    for value in (0x00B7, 0x3002, 0x2022):
+        refused(lambda: audit_path("notice.txt", (chr(value) + "\n").encode()), "unwanted punctuation")
     marker = b"-----BEGIN " + b"PRIVATE KEY-----\n"
     refused(lambda: audit_path("keys.txt", marker), "private key marker")
     with io.BytesIO() as stream:
@@ -50,7 +52,7 @@ def signed_guards(original):
     with tempfile.TemporaryDirectory(prefix="islandcoop-verify-") as tmp:
         copy = Path(tmp, NAME)
         shutil.copytree(original, copy)
-        for name in (NAME + "-android.apk", NAME + "-mod.zip", NAME + "-source.zip",
+        for name in (*DESKTOP, FULL, TEAM, NAME + "-android.apk", NAME + "-mod.zip", NAME + "-source.zip",
                      "SHA256SUMS.txt", "SIGNING-CERT.crt"):
             file = copy / name
             content = file.read_bytes()

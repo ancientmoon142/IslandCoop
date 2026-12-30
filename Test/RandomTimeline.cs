@@ -122,5 +122,26 @@ internal static class RandomTimeline
         var read = Wire.Read<Answer>(stream, default).GetAwaiter().GetResult();
         Wire.Validate(read.View);
         Console.WriteLine($"FULL_CJK_FRAME_PASS {stream.Length - 4}/12288 bytes");
+        var goals = Enumerable.Range(0, 4).Select(i => new Goal(Guid.NewGuid(), Intent.Work, Topic.Environment,
+            new string('山', 28), 99, Guid.NewGuid().ToString("N"))).ToArray();
+        var stock = Enumerable.Range(0, 4).Select(i => new CargoLine(Guid.NewGuid().ToString("N"), 9999)).ToArray();
+        var busiest = view with
+        {
+            Members = members.Select((m, i) => m with
+            {
+                Need = null, Role = new RoleInfo(Survivor.Custom, 512, -100000, false, 999999),
+                Target = goals[i], Helping = goals[(i + 1) % 4].Token
+            }).ToArray(),
+            Camp = view.Camp with { More = new CargoPage(99, 100, stock) }
+        };
+        Wire.Validate(busiest);
+        using var current = new MemoryStream();
+        Wire.Write(current, new Answer(null, busiest), default).GetAwaiter().GetResult();
+        current.Position = 0;
+        var result = Wire.Read<Answer>(current, default).GetAwaiter().GetResult();
+        Wire.Validate(result.View);
+        if (!result.View.Members.Select(m => m.Target).SequenceEqual(goals) || !result.View.Camp.More.Rows.SequenceEqual(stock))
+            throw new Exception("lost content");
+        Console.WriteLine($"CONTENT_FRAME_PASS {current.Length - 4}/12288 bytes");
     }
 }

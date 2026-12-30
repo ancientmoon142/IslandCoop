@@ -1,0 +1,30 @@
+IslandCoop Android complete edition
+
+The optional export is an unchanged official LemonLoader Installer APK
+from the 0.6.5.1 release published by the LemonLoader contributors
+https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1
+Original filename  com.lavagang.melonloader.installer.apk
+SHA256  fe0814833266800fb52927c7cfa3ccaff7da952bd77cb40f23b1251a24fb2c78
+
+The installer is a separate GPLv3 program. Its App and Core assemblies
+identify the following source revision
+https://github.com/LemonLoader/MelonLoaderInstaller/tree/39cddc6e6d4c736d5210f1e7ea15c89d09963c5f
+The adjacent archive contains the Android project sources, resources,
+solution, configuration, credits and license at that revision. Windows
+platform tools and the separate Windows device listing utility are excluded.
+For a local Android build use .NET 8 and the MAUI Android workload, install
+the Android SDK and JDK, and run from the extracted installer source tree
+
+dotnet workload restore App/MelonLoader.Installer.App.csproj
+dotnet publish App/MelonLoader.Installer.App.csproj -f net8.0-android -c Release
+
+The distributed installer retains its original signature. Rebuilds use your
+own signing identity. Its dependencies and resources retain their licenses.
+See the upstream README.md, project files and Inter-License.txt for credits.
+The installer may download the loader and Unity support files separately.
+https://github.com/LemonLoader/MelonLoader/wiki/Installation
+
+IslandCoop and the installer are separate works with no endorsement implied.
+IslandCoop-source.zip contains the mod and helper source plus build scripts.
+See docs/BUILD.md and docs/CONTENT.md in that archive. No game files, saves,
+local signing keys or player settings are included.

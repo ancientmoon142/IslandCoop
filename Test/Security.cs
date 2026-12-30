@@ -40,8 +40,13 @@ public static partial class Tests
             using var timeout = new CancellationTokenSource(10000);
             await connection.ConnectAsync(loop, home.Port, timeout.Token);
             using var secured = await Transport.Connect(connection, home.Identity, _ => { }, timeout.Token);
+#if ISLAND_DESKTOP
+            Ok(secured.GetType().FullName == "Org.BouncyCastle.Tls.TlsStream" && secured.CanRead && secured.CanWrite,
+                "desktop connection returned a verified Bouncy Castle TLS stream");
+#else
             Ok(secured.IsEncrypted && secured.IsAuthenticated && secured.SslProtocol is SslProtocols.Tls12 or SslProtocols.Tls13,
                 "negotiated connection is authenticated and encrypted with TLS 1.2 or newer");
+#endif
         }
         using (var plain = new TcpClient())
         {
@@ -50,7 +55,7 @@ public static partial class Tests
             try
             {
                 await Wire.Write(plain.GetStream(), new Request(Wire.Version, home.Code, Guid.NewGuid(), R()), timeout.Token);
-                await plain.GetStream().ReadAsync(new byte[256], timeout.Token);
+                await plain.GetStream().ReadAsync(new byte[256], 0, 256, timeout.Token);
             }
             catch (IOException) { }
             Ok(home.Publish(R()).Members.Length == 1, "host never admits an unencrypted gameplay frame");

@@ -101,6 +101,24 @@ echo "PASS paired upgrade keeps both old files"
 test_run 0
 cmp "$loader_backup" "$known_loader"
 echo "PASS repeated upgrade keeps original loader backup"
+previous=Phone/out/IslandCoop-0.5.0-rc.1-android.apk
+if [ -f "$previous" ]; then
+    unzip -p "$previous" assets/CSTIModLoader.dll > "$temp/prior-loader"
+    unzip -p "$previous" assets/IslandCoop.dll > "$temp/prior-mod"
+    cp "$temp/prior-loader" "$loader"
+    cp "$temp/prior-mod" "$addon"
+    sed -i '/^    changed\[i\]=1/a\    if [ "$i" = 0 ]; then exit 7; fi' "$temp/test.sh"
+    test_run 7
+    cmp "$loader" "$temp/prior-loader"
+    cmp "$addon" "$temp/prior-mod"
+    cp "$temp/retry" "$temp/test.sh"
+    test_run 0
+    cmp "$backup_dir/CSTIModLoader-0.5.0-rc.1.dll.bak" "$temp/prior-loader"
+    cmp "$backup_dir/IslandCoop-0.5.0-rc.1.dll.bak" "$temp/prior-mod"
+    cmp "$loader" Build/CSTIModLoader.dll
+    cmp "$addon" Build/IslandCoop.dll
+    echo "PASS upgrade from 0.5.0-rc.1 APK payloads with rollback and both backups"
+fi
 mv "$loader" "$temp/saved-loader"
 ln -s "$temp/saved-loader" "$loader"
 test_run 4

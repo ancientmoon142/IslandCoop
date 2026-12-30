@@ -53,12 +53,12 @@ public static partial class Tests
             ui.Draw();
             Ok(UnityEngine.GUI.Click == null, "GUI stub " + s);
         }
-        Tap("Co-op");
+        Tap("Coop");
         state.Tick();
         Tap("Host IP");
         Tap("1");
-        Tap(".");
-        Tap("<");
+        Tap("Dot");
+        Tap("Erase");
         Tap("Clear");
         Tap("Done");
         Tap("Room code");
@@ -71,7 +71,7 @@ public static partial class Tests
         Tap("Back to team");
         Ok(state.Verification.Length == 19, "host can always reopen its four verification groups");
         Tap("Job");
-        Tap("+ ");
+        Tap("Add ");
         state.Tick();
         Ok(state.Current.Left == 4 && state.Job == Job.Gather, "one native work tick planned");
         Tap("Call  None");
@@ -115,7 +115,10 @@ public static partial class Tests
             ui.Draw();
         }
         Ok(!state.Active && !state.Effects, "manual leave disables effects");
-        var dir = Directory.CreateTempSubdirectory("tidecoop-").FullName;
+#if ISLAND_DESKTOP
+        DesktopLifecycle();
+#else
+        var dir = TempFolder("tidecoop-").FullName;
         try
         {
             var loader = new TideEngine(Console.WriteLine);
@@ -133,15 +136,16 @@ public static partial class Tests
                     throw new Exception("Missing event invoker");
                 m.Invoke(evt, null);
             }
-            UnityEngine.GUI.Click = "Co-op";
+            UnityEngine.GUI.Click = "Coop";
             Fire(MelonLoader.MelonEvents.OnGUI);
             Fire(MelonLoader.MelonEvents.OnUpdate);
             Ok(UnityEngine.GUI.Click == null, "real MelonEvents routed to simulated Unity GUI");
             Fire(MelonLoader.MelonEvents.OnApplicationQuit);
-            UnityEngine.GUI.Click = "Co-op";
+            UnityEngine.GUI.Click = "Coop";
             Fire(MelonLoader.MelonEvents.OnGUI);
-            Ok(UnityEngine.GUI.Click == "Co-op", "shutdown tears down subscriptions");
+            Ok(UnityEngine.GUI.Click == "Coop", "shutdown tears down subscriptions");
         }
         finally { Directory.Delete(dir, true); }
+#endif
     }
 }

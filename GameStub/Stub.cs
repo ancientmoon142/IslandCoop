@@ -25,10 +25,19 @@ public partial class GameManager : MBSingleton<GameManager>
     public int CurrentDay { get; set; } = 1;
     public int DayTimePoints { get; set; } = 8;
     public List<InGameStat> AllStats = new();
+    public bool IsSafeMode;
+    public static Gamemode CurrentGamemode;
 }
-public class Actor
+public class Actor : UniqueIDScriptable
 {
-    public string UniqueID, name;
+    public LocalizedString CharacterName;
+    public bool CustomCharacter;
+    public string PortraitID;
+    public int CharacterScore;
+    public List<CharacterPerk> CharacterPerks = new();
+    public CardData Environment, Weather;
+    public CardData[] Locations, BaseAndItemCards, StartingClothes;
+    public bool IsUnlocked = true;
 }
 public enum GameStates
 {
@@ -43,11 +52,15 @@ public struct DayTimeSettings
 }
 public class InGameStat
 {
+    public float NormalizedVisibleValue;
     public GameStat StatModel = new(); public float CurrentBaseValue { get; set; } = 60;
 }
-public class GameStat
+public class GameStat : UniqueIDScriptable
 {
-    public string UniqueID; public RangeValues MinMaxValue = new(); public float BaseRatePerTick = 1;
+    public LocalizedString GameName;
+    public bool VisibleInDetailedList;
+    public LocalizedString Description;
+    public RangeValues MinMaxValue = new(); public float BaseRatePerTick = 1;
 }
 public class RangeValues
 {

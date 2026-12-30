@@ -6,6 +6,8 @@ using System.Diagnostics;
 public static partial class Tests
 {
     static int passes;
+    static DirectoryInfo TempFolder(string prefix) =>
+        Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N")));
     static void Ok(bool yes, string what)
     {
         if (!yes)
@@ -152,7 +154,7 @@ public static partial class Tests
         using (var broken = new TcpClient())
         {
             await broken.ConnectAsync(IPAddress.Loopback, host.Port);
-            await broken.GetStream().WriteAsync(new byte[] { 0x7f, 0xff, 0xff, 0xff });
+            await broken.GetStream().WriteAsync(new byte[] { 0x7f, 0xff, 0xff, 0xff }, 0, 4);
         }
         await Task.Delay(200);
         Ok(host.Publish(R(12)).Members.Length == 4, "malformed client isolated");
@@ -195,6 +197,23 @@ public static partial class Tests
 
     static async Task Run(string[] args)
     {
+#if ISLAND_DESKTOP
+        if (args.Length == 2 && args[0] == "schema")
+        {
+            Schema.Write(args[1]);
+            return;
+        }
+        if (args.Length == 2 && args[0] == "api")
+        {
+            Contracts.Check(args[1]);
+            return;
+        }
+#endif
+        if (args.Length == 1 && args[0] == "catalogue")
+        {
+            await RunCatalogue();
+            return;
+        }
         if (args.Length == 3 && args[0] == "flow")
         {
             GameFlow.Run(args[1], int.Parse(args[2]));
@@ -205,6 +224,9 @@ public static partial class Tests
             FourPlayer(args[1], int.Parse(args[2]));
             return;
         }
+#if ISLAND_DESKTOP
+        await DesktopFrames();
+#endif
         Core();
         ScheduleCases();
         RandomTimeline.Validate();
@@ -219,6 +241,12 @@ public static partial class Tests
         await SupplyCases();
         await SecureSessions();
         await LeaveGuardCases();
+        await CharacterCases();
+        BookCases();
+        FieldNotesCases();
+        PlanCases();
+        await GoalCases();
+        await MoreCases();
         Console.WriteLine("COOP_TESTS_PASS " + passes);
     }
     static partial void GameTests();

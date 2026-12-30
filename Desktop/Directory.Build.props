@@ -1,0 +1,17 @@
+<Project>
+  <Import Project="../Directory.Build.props" />
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);ISLAND_DESKTOP</DefineConstants>
+    <DesktopRefs>$(MSBuildThisFileDirectory)refs/</DesktopRefs>
+    <FrameworkPathOverride>$(DesktopRefs)net472</FrameworkPathOverride>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <GenerateBindingRedirectsOutputType>false</GenerateBindingRedirectsOutputType>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="netstandard" HintPath="$(DesktopRefs)net472/Facades/netstandard.dll" Private="false" />
+  </ItemGroup>
+</Project>

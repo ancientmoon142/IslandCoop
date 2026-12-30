@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Island;
+#if ISLAND_DESKTOP
+using StateJsonException = Newtonsoft.Json.JsonException;
+#else
+using StateJsonException = System.Text.Json.JsonException;
+#endif
 using System.Net;
 public static partial class Tests
 {
     static async Task Camps()
     {
-        string root = Directory.CreateTempSubdirectory("coop-camp-").FullName;
+        string root = TempFolder("coop-camp-").FullName;
         try
         {
             var dir = Path.Combine(root, "host");
@@ -114,7 +119,7 @@ public static partial class Tests
                 new Camp(Path.Combine(dir, "malformed.json"));
                 throw new Exception("bad save accepted");
             }
-            catch (System.Text.Json.JsonException) { }
+            catch (StateJsonException) { }
             Ok(File.ReadAllText(Path.Combine(dir, "malformed.json")) == "{", "malformed state never overwritten");
             var gm = GameManager.Instance = new GameManager();
             var game = new Game();
@@ -222,19 +227,19 @@ public static partial class Tests
                 Move = ex.Outgoing(read)
             }, 0), 110);
             gm.AllCards.Last().IsPinned = false;
-            var bed = new CardData { UniqueID = Materials.Id(24), name = "Leaf bed", CardType = "Base" };
+            var bed = new CardData { UniqueID = Materials.Id(26), name = "Wooden bed", CardType = "Location" };
             UniqueIDScriptable.Registry[bed.UniqueID] = bed;
             GameManager.GiveCard(bed, true);
-            var bedBundle = game.Inspect(24, Direction.Store);
-            Ok(bedBundle.Count == 1, "plain facility in original base slot recognized");
-            Throws(() => game.Inspect(24, Direction.Take), "second copy of local facility blocked");
+            var bedBundle = game.Inspect(26, Direction.Store);
+            Ok(bedBundle.Count == 1, "plain facility in original location slot recognized");
+            Throws(() => game.Inspect(26, Direction.Take), "second copy of local facility blocked");
             game.Execute(bedBundle, Direction.Store);
             Ok(game.Observed(bedBundle, Direction.Store), "native facility removal verified");
-            var getBed = game.Inspect(24, Direction.Take);
+            var getBed = game.Inspect(26, Direction.Take);
             game.Execute(getBed, Direction.Take);
-            Ok(game.Observed(getBed, Direction.Take), "facility received back into base");
+            Ok(game.Observed(getBed, Direction.Take), "facility received back into the location slot");
             bed.UsageDurability.Active = true;
-            Ok(!game.Inventory().Any(b => b.Item == 24), "worn facilities not accepted");
+            Ok(!game.Inventory().Any(b => b.Item == 26), "worn facilities not accepted");
             var peerDir = Path.Combine(root, "peer");
             var hostData = new Camp(Path.Combine(root, "race.json"));
             var tx = New(Direction.Store) with
@@ -294,11 +299,11 @@ public static partial class Tests
             Click("Supplies");
             Click("Store 1");
             Ok(session.Trade.Pending == null, "store requires manual confirmation");
-            Click("Remove + SAVE?");
+            Click("Remove and save");
             await Until(() => { session.Tick(); return session.Trade.Pending == null && session.Board.Camp.Stock[0] == 1; });
             Ok(game.Inventory().Length == 0, "panel to game to persistent stock");
             Click("Take 1");
-            Click("Receive + SAVE?");
+            Click("Receive and save");
             await Until(() => { session.Tick(); return session.Trade.Pending == null && session.Board.Camp.Stock[0] == 0; });
             Ok(game.Inventory().Single().Count == 1, "verified round trip returns one card");
             using (var partner = new Peer(read, IPAddress.Loopback, session.Code, session.Port, session.Identity))

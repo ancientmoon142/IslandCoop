@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>IslandCoop.Desktop.Tests</AssemblyName>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Test/*.cs" />
+    <ProjectReference Include="../Plugin/IslandCoop.Desktop.csproj" />
+    <ProjectReference Include="../Fixtures/Core/Core.csproj" />
+    <ProjectReference Include="../Fixtures/Font/Font.csproj" />
+    <ProjectReference Include="../Fixtures/GUI/GUI.csproj" />
+    <ProjectReference Include="../Fixtures/Canvas/Canvas.csproj" />
+    <ProjectReference Include="../Fixtures/UGUI/UGUI.csproj" />
+    <ProjectReference Include="../Fixtures/Game/Game.csproj" />
+    <Reference Include="UnityEngine" HintPath="$(DesktopRefs)UnityEngine.dll" />
+    <Reference Include="BepInEx" HintPath="$(DesktopRefs)bep/BepInEx.dll" />
+    <Reference Include="Mono.Cecil" HintPath="$(DesktopRefs)bep/Mono.Cecil.dll" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(DesktopRefs)Newtonsoft.Json.dll" />
+    <Reference Include="BouncyCastle.Cryptography" HintPath="$(DesktopRefs)BouncyCastle.Cryptography.dll" />
+    <None Include="$(DesktopRefs)bep/*.dll" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

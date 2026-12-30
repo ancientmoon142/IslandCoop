@@ -10,13 +10,22 @@ public class Option
 }
 public class UniqueIDScriptable
 {
-    public string UniqueID;
+    public string UniqueID, name;
     public static Dictionary<string, CardData> Registry = new();
-    public static T GetFromID<T>(string id) where T : UniqueIDScriptable => Registry.GetValueOrDefault(id) as T;
+    public static Dictionary<string, UniqueIDScriptable> AllUniqueObjects = new();
+    public static T GetFromID<T>(string id) where T : UniqueIDScriptable => Registry.TryGetValue(id, out var value) ? value as T : null;
 }
 public class CardData : UniqueIDScriptable
 {
-    public string CardType = "Item", name = "Sticks";
+    public CardData() { name = "Sticks"; }
+    public string CardType = "Item";
+    public LocalizedString CardName, CardDescription;
+    public bool CannotBeTrashed, IsArmor, IsWeapon, HasPassiveEffects, HasRemoteEffects, IsAmmo, IsCover;
+    public bool CanPile = true, IsTravellingCard, CanCook;
+    public CardAction[] CardInteractions, DismantleActions, OnStatsChangeActions;
+    public BlueprintStage[] BlueprintStages;
+    public CardDrop[] BlueprintResult;
+    public CardTag[] CardTags, EquipmentTags;
     public bool UniqueOnBoard, HasInventory, IsEquipment, CanContainLiquid, IsTravelCard, HasOnDestroyDrops;
     public Option SpoilageTime = new(), UsageDurability = new(), FuelCapacity = new(), Progress = new(), SpecialDurability1 = new(),
                   SpecialDurability2 = new(), SpecialDurability3 = new(), SpecialDurability4 = new();
@@ -31,17 +40,21 @@ public class InGameCardBase
     public int CardCreationIndex;
     public bool Destroyed, InBackground, IsInventoryCard, IsPinned, MarkedAsBlueprintIngredient, IsPerformingAction, HasInventoryContent, IsBlueprintInstance;
     public object CurrentContainer, ContainedLiquid;
+    public bool HasExternalPassiveEffects;
     public SlotInfo CurrentSlotInfo = new();
     public float BlueprintBuildPercentage;
     public string CustomName = "";
 }
 public class LocalizedString
 {
+    public string LocalizedText;
     public string LocalizationKey = "TimeSkipOptions_Actions[0].ActionName", DefaultText = "Rest";
 }
 public class CardAction
 {
-    public LocalizedString ActionName = new();
+    public LocalizedString ActionName = new(), ActionDescription;
+    public CardsDropCollection[] ProducedCards;
+    public CardInteractionTrigger CompatibleCards;
     public int UnmodifiedDaytimeCost = 1, MiniTicksCost = 0, TotalDaytimeCost = 1, DaytimeCost = 1;
     public bool IsTravellingAction, DestroysReceivingCard;
     public bool Enabled = true;

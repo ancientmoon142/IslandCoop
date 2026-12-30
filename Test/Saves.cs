@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Island;
 using System.Net;
-using System.Text.Json;
+using System.Text;
 public static partial class Tests
 {
     static void SaveCases()
     {
-        var temp = Directory.CreateTempSubdirectory("csti-save-cases-").FullName;
+        var temp = TempFolder("csti-save-cases-").FullName;
         try
         {
             var save = GameLoad.Instance = new GameLoad();
@@ -19,7 +19,9 @@ public static partial class Tests
             var r = Read();
             string key = game.SaveKey;
             Ok(game.CanSave && game.Slot == 0 && key.Length == 64, "first original save slot identified");
-            string packet = JsonSerializer.Serialize(r);
+            using var frame = new MemoryStream();
+            Wire.Write(frame, r, default).GetAwaiter().GetResult();
+            string packet = Encoding.UTF8.GetString(frame.ToArray());
             Ok(!packet.Contains("first-test-slot") && !packet.Contains(key), "save identity never shared on wire");
             var room = new Session(game, temp);
             room.Begin(bind: IPAddress.Loopback, port: 0);

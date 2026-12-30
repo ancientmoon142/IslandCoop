@@ -4,6 +4,11 @@ set -euo pipefail
 export TZ=UTC LC_ALL=C.UTF-8
 cd "$(dirname "$0")/.."
 version=$(cat VERSION)
+case "${1:-}" in
+    --full) output="IslandCoop-$version-android-full.apk" ;;
+    "") output="IslandCoop-$version-android.apk" ;;
+    *) echo "Usage  bash Phone/build.sh [--full]" >&2; exit 2 ;;
+esac
 tools=${PHONE_TOOLS:-"$PWD/phone-tools"}
 java_bin=${JAVA_BIN:-"$tools/unpacked/usr/lib/jvm/java-21-openjdk-arm64/bin/java"}
 if [ ! -x "$java_bin" ]; then java_bin=${JAVA_BIN:-java}; fi
@@ -17,9 +22,15 @@ mkdir -p "$tmp"/{classes,dex,assets} "$p"
 (cd Build && sha256sum -c checks.sha256)
 cp Build/{CSTIModLoader,IslandCoop}.dll "$tmp/assets/"
 cp LICENSE "$tmp/assets/LICENSE.txt"
+sources=""
+if [ "${1:-}" = --full ]; then
+    python3 Phone/full.py --write "$tmp/assets"
+    sources=$(sha256sum "$tmp/assets/Sources.zip" | cut -d' ' -f1)
+fi
 cat > "$tmp/Hashes.java" <<JAVA
 package local.island.coop;
 final class Hashes {
+  static final String SOURCES="$sources";
   static final String LOADER="$(sha256sum Build/CSTIModLoader.dll|cut -d' ' -f1)";
   static final String MOD="$(sha256sum Build/IslandCoop.dll|cut -d' ' -f1)";
 }
@@ -71,6 +82,9 @@ unzip -tq "$tmp/Coop.apk"
 unzip -p "$tmp/Coop.apk" assets/LICENSE.txt | cmp - LICENSE
 grep -Fq "versionName='$version'" "$tmp/manifest"
 for name in CSTIModLoader IslandCoop; do unzip -p "$tmp/Coop.apk" "assets/$name.dll" | cmp - "Build/$name.dll"; done
-cp "$tmp/Coop.apk" "$p/IslandCoop-$version-android.apk"
-sha256sum "$p/IslandCoop-$version-android.apk"
+if [ "${1:-}" = --full ]; then
+    python3 Phone/full.py --check "$tmp/Coop.apk"
+fi
+cp "$tmp/Coop.apk" "$p/$output"
+sha256sum "$p/$output"
 echo 'PHONE_BUILD_PASS'

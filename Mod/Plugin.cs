@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Net;
+#if !ISLAND_DESKTOP
 using MelonLoader;
 using Island;
 
@@ -20,7 +21,7 @@ public static class TideEntry
                 storage = Path.Combine(root, "TideMods", "IslandCoop");
         }
         catch { }
-        state = new Session(new Game(), storage);
+        state = new Session(new Game(), storage, Log);
         panel = new Overlay(state);
         subscribed = true;
         try
@@ -30,7 +31,7 @@ public static class TideEntry
             MelonEvents.OnApplicationQuit.Subscribe(Stop);
         }
         catch { Stop(); throw; }
-        return "CSTI_COOP_READY v0.5.0-rc.1 - multiplayer off until Host or Join";
+        return "CSTI_COOP_READY v0.6.0-rc.1 - multiplayer off until Host or Join";
     }
     public static string Scene(int n, string name)
     {
@@ -75,9 +76,11 @@ public static class TideEntry
         catch { }
     }
 }
+#endif
+
 namespace Island
 {
-    public sealed partial class Session(Game game, string? storagePath = null)
+    public sealed partial class Session(Game game, string? storagePath = null, Action<string>? log = null)
     {
         public Game Game { get; } = game;
         Server? server;
@@ -88,7 +91,7 @@ namespace Island
         bool effects, readInterrupted;
         string diagnostic = "";
         long nextDiagnostic;
-        string? sessionKey;
+        string? sessionKey, characterStamp;
         string? journalDir;
         Job job;
         public Signal Call
@@ -119,7 +122,16 @@ namespace Island
         {
             get; private set;
         }
-        public string Address { get; private set; } = "";
+        Task<string[]>? addresses;
+        int adapter;
+        string[] Options => addresses?.Status == TaskStatus.RanToCompletion ? addresses.Result : Array.Empty<string>();
+        public string Address => Options.Length == 0 ? "LAN IPv4" : Options[adapter];
+        internal bool HasNextAddress => Options.Length > 1;
+        internal void NextAddress()
+        {
+            if (HasNextAddress)
+                adapter = (adapter + 1) % Options.Length;
+        }
         public string Code => server?.Code ?? "";
         public string Identity => server?.Identity ?? "";
         public string Verification => server != null ? Transport.ShortCode(Identity) : peer?.Verification ?? "";
@@ -137,11 +149,14 @@ namespace Island
         {
             server?.Dispose();
             server = null;
+            addresses = null;
+            adapter = 0;
             peer?.Dispose();
             peer = null;
+            CloseBook();
             ClearCamp();
             readInterrupted = false;
-            sessionKey = null;
+            sessionKey = characterStamp = null;
             journalDir = null;
             Board = null;
             effects = false;
@@ -178,6 +193,7 @@ namespace Island
                 lastValid = Room.Now;
                 ledger = new();
                 sessionKey = Game.SaveKey;
+                characterStamp = Game.CharacterStamp;
                 if (sessionKey != null && storagePath != null)
                     journalDir = Path.Combine(storagePath, "saves", sessionKey);
                 if (ip == null)
@@ -186,7 +202,7 @@ namespace Island
                     if (journalDir != null)
                         camp = new Camp(Path.Combine(journalDir, "camp-" + Island + ".json"));
                     server = new Server(r, bind ?? IPAddress.Any, port, camp);
-                    Address = bind?.ToString() ?? Wire.Address();
+                    addresses = bind == null ? Task.Run(Wire.Addresses) : Task.FromResult(new[] { bind.ToString() });
                     Message = "Hosting";
                     Board = server.Publish(r);
                 }
@@ -199,15 +215,15 @@ namespace Island
             }
             catch (InvalidDataException) { Close("Check camp data"); }
             catch (Refused e) { Close(e.Message); }
-            catch (System.Text.Json.JsonException) { Close("Camp data unreadable"); }
-            catch (Exception e) { Close("LAN unavailable"); TideEntry.Log("LAN " + e.GetBaseException().GetType().Name); }
+            catch (StateJsonException) { Close("Camp data unreadable"); }
+            catch (Exception e) { Close("LAN unavailable"); log?.Invoke("LAN " + e.GetBaseException().GetType().Name); }
         }
         public void Plan(Job next, int steps)
         {
             if (Current == null || !Active)
                 return;
             job = next;
-            deadline = Math.Clamp(Math.Max(deadline, Current.Clock) + (long)steps * Current.Scale,
+            deadline = Compat.Clamp(Math.Max(deadline, Current.Clock) + (long)steps * Current.Scale,
                                  Current.Clock, Current.Clock + Current.Scale * Current.Daily);
             nextRead = 0;
         }
@@ -217,7 +233,7 @@ namespace Island
                 return;
             if (!effects && !Game.CanApply())
             {
-                EffectMessage = "Stat unavailable / busy";
+                EffectMessage = "Stat unavailable or busy";
                 return;
             }
             effects = !effects;
@@ -227,6 +243,7 @@ namespace Island
         }
         public void Tick()
         {
+            if (Visible) Book?.Advance();
             long now = Room.Now;
             if ((!Active && !Visible) || now < nextRead)
                 return;
@@ -243,6 +260,7 @@ namespace Island
                 readInterrupted = false;
             }
             Current = r;
+            CheckBook(r);
             if (storagePath != null && (Visible || Active))
             {
                 string diagnosis = r == null ? "CSTI_GAME_WAIT " + Game.State : "CSTI_GAME_READY";
@@ -256,7 +274,7 @@ namespace Island
                         string line = diagnosis + (r != null ? " " + Game.CheckApi(r) : "");
                         File.WriteAllText(Path.Combine(storagePath, "runtime.txt"), DateTime.Now.ToString("s") + " " + line + "\n");
                         diagnostic = identity;
-                        TideEntry.Log(line);
+                        log?.Invoke(line);
                     }
                     catch { }
                 }
@@ -274,6 +292,8 @@ namespace Island
                 return;
             try
             {
+                if (characterStamp != Game.CharacterStamp)
+                    throw new Refused("Character changed");
                 if (sessionKey != Game.SaveKey)
                     throw new Refused("Save slot changed - rejoin");
                 if (r.Clock < origin)
@@ -309,11 +329,11 @@ namespace Island
                     {
                         Applied += Game.Apply(requested);
                     }
-                    catch (Exception) { effects = false; EffectMessage = "Bond stopped"; TideEntry.Log("Bond write disabled"); }
+                    catch (Exception) { effects = false; EffectMessage = "Bond stopped"; log?.Invoke("Bond write disabled"); }
                 }
             }
             catch (Refused e) { Close(e.Message); }
-            catch (Exception e) { Close("Sync stopped"); TideEntry.Log("Sync " + e.GetBaseException().GetType().Name); }
+            catch (Exception e) { Close("Sync stopped"); log?.Invoke("Sync " + e.GetBaseException().GetType().Name); }
         }
     }
 }

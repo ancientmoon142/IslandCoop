@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Island;
 using System.Net;
+#if ISLAND_DESKTOP
+using JsonNode = Newtonsoft.Json.Linq.JToken;
+using JsonException = Newtonsoft.Json.JsonException;
+#else
 using System.Text.Json;
 using System.Text.Json.Nodes;
+#endif
 public static partial class Tests
 {
     static async Task Hardening()
@@ -38,7 +43,7 @@ public static partial class Tests
             await Until(() => peer.Snapshot?.Confirmed == 20);
             Ok(peer.Snapshot.Credit == 32, "brief Talk plan retained across network polls");
         }
-        string temp = Directory.CreateTempSubdirectory("csti-harden-").FullName;
+        string temp = TempFolder("csti-harden-").FullName;
         try
         {
             var file = Path.Combine(temp, "camp.json");
@@ -64,7 +69,11 @@ public static partial class Tests
             {
                 var json = JsonNode.Parse(good);
                 mutation(json);
+#if ISLAND_DESKTOP
+                string bad = json.ToString();
+#else
                 string bad = json.ToJsonString();
+#endif
                 File.WriteAllText(file, bad);
                 try
                 {

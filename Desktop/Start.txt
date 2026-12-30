@@ -1,0 +1,36 @@
+岛屿联机    0.6.0-rc.1    整队合集
+
+每人准备自己平台的卡牌生存 热带岛屿原版游戏
+先完成旧版交接并取回物资    备份游戏存档和模组目录    全队一起升级
+这是公开测试版    请用新的测试存档
+
+电脑    打开 PC 目录
+Windows    双击 IslandCoop-Windows.exe    核对 Steam 游戏目录后确认
+Linux 和 Steam Deck    在桌面模式打开终端    进入 PC 目录后执行
+bash IslandCoop-Linux.sh
+启用 Proton    将下一行完整复制到 Steam 游戏启动选项
+WINEDLLOVERRIDES="winhttp.dll=n,b" %command%
+从 Steam 启动游戏    按 F8 打开联机面板
+手动安装和排查请看 PC 目录里的 IslandCoop-README.txt
+
+安卓    打开 Android 目录
+安装目录中唯一的 APK    打开岛屿联机助手
+已装好 LemonLoader 0.6.5.1 可直接选择目录并检查
+首次安装先确认备份能恢复    手机端 Patch 会清空游戏数据
+在助手中点导出官方框架安装包    从文件管理器打开导出的 APK
+跟随官方安装工具配置框架    首次配置需要联网
+等游戏运行到主菜单再完全退出    回到助手选择 MelonLoader 目录    点安装联机模组
+启动游戏    点 Mods    选 IslandCoop    与助手逐组核对四行校验值
+信任这个文件才点 Load once    五秒内再点 Run trusted DLL    每次启动都要确认
+手机框架说明    https://github.com/LemonLoader/MelonLoader/wiki/Installation
+
+一起玩
+各自读档并保存一次    点 Coop    点中文切换语言
+在岛屿手册看四个预设和自建方案    实际角色在原版新游戏创建
+房主选营地    点创建局域网房间    点 PIN 展开地址和房间码
+队友填入房主地址和六位房间码    点加入局域网房间
+比对房主屏幕上的四组校验码    所有字符一样才能确认
+先试分工和协作目标    交接会移走或添加卡牌并自动保存    完成交接再离开
+地图 战斗 事件 背包和存档各自独立    请使用可信局域网
+
+项目与完整说明    https://github.com/ancientmoon142/IslandCoop

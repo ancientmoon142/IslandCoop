@@ -7,10 +7,10 @@ public enum Signal
 }
 public enum Job
 {
-    Work, Gather, Build, Cook, Rest, Travel, Talk
+    Work, Gather, Build, Cook, Rest, Travel, Talk, Explore, Fish, Hunt, Farm, Tend, Craft, Research, Treat, Fight, Dive, Trade
 }
-public sealed record Reading(string Character, string Who, string Site, string Where, long Clock, int Daily, int Scale, Job Job, int Left, bool Effects, Signal Call = Signal.None, SceneInfo? Scene = null, Order? Move = null, ActivityInfo? Action = null, bool Continuous = true, SupplyNeed? Need = null);
-public sealed record Member(int Slot, string Who, string Where, Job Job, int Left, long At, bool Online, bool Nearby, Signal Call, SceneInfo? Scene = null, ActivityInfo? Action = null, SupplyNeed? Need = null);
+public sealed record Reading(string Character, string Who, string Site, string Where, long Clock, int Daily, int Scale, Job Job, int Left, bool Effects, Signal Call = Signal.None, SceneInfo? Scene = null, Order? Move = null, ActivityInfo? Action = null, bool Continuous = true, SupplyNeed? Need = null, RoleInfo? Role = null, Goal? Target = null, Guid? Helping = null, int? StockPage = null);
+public sealed record Member(int Slot, string Who, string Where, Job Job, int Left, long At, bool Online, bool Nearby, Signal Call, SceneInfo? Scene = null, ActivityInfo? Action = null, SupplyNeed? Need = null, RoleInfo? Role = null, Goal? Target = null, Guid? Helping = null);
 public sealed record View(Guid Room, int Slot, long Confirmed, long Frontier, long Target, long Credit, Member[] Members, CampView? Camp = null);
 public sealed class Refused(string reason) : Exception(reason);
 
@@ -25,7 +25,8 @@ public sealed class Room
         public long At = origin, Joined = origin, Seen = now, Credit;
         public Queue<Span> Spans = new();
     }
-    public static long Now => Environment.TickCount64;
+    static readonly System.Diagnostics.Stopwatch uptime = System.Diagnostics.Stopwatch.StartNew();
+    public static long Now => uptime.ElapsedMilliseconds;
     readonly object gate = new();
     readonly Dictionary<Guid, Seat> seats = new();
     public readonly Guid Id = Guid.NewGuid();
@@ -61,7 +62,7 @@ public sealed class Room
         scale = data.Scale;
         seats.Add(host, new(1, data, 0, now));
     }
-    public static bool Label(string? s, int max) => !string.IsNullOrWhiteSpace(s) && s.Length <= max && s.All(c => !char.IsControl(c) && c != '<' && c != '>');
+    public static bool Label(string? s, int max) => s != null && !string.IsNullOrWhiteSpace(s) && s.Length <= max && s == Game.Plain(s, max);
     public static bool ReportOk(SceneInfo? s) => s == null || (Label(s.Weather, 32) && Label(s.Buildings, 96) && Label(s.Project, 64));
     public static bool ActivityOk(ActivityInfo? a, int max) => a == null ||
         (Label(a.Title, 32) && a.Total >= 0 && a.Total <= max && a.Remaining >= 0 && a.Remaining <= a.Total);
@@ -69,9 +70,9 @@ public sealed class Room
     static int Budget(Reading r) => Math.Max(r.Left, r.Action?.Remaining ?? 0);
     public static void Check(Reading? r)
     {
-        if (r == null || !SupplyNeed.Valid(r.Need) || !ReportOk(r.Scene) || r.Move != null && !Camp.Valid(r.Move) || !Label(r.Character, 96) || !Label(r.Who, 32) || !Label(r.Site, 140) || !Label(r.Where, 32)
+        if (r == null || r.StockPage is < 0 or >= CargoPage.MaxPages || !Goal.Valid(r.Target, r.Helping) || r.Target != null && r.Need != null || !RoleInfo.Valid(r.Role) || !SupplyNeed.Valid(r.Need) || !ReportOk(r.Scene) || r.Move != null && !Camp.Valid(r.Move) || !Label(r.Character, 96) || !Label(r.Who, 32) || !Label(r.Site, 140) || !Label(r.Where, 32)
             || r.Daily is < 1 or > 4096 || r.Scale is < 1 or > 256 || r.Clock is < 0 or > 1000000000000L
-            || !ActivityOk(r.Action, r.Daily * r.Scale) || !Enum.IsDefined(r.Job) || !Enum.IsDefined(r.Call) || r.Left < 0 || r.Left > r.Daily * r.Scale)
+            || !ActivityOk(r.Action, r.Daily * r.Scale) || !Compat.Defined(r.Job) || !Compat.Defined(r.Call) || r.Left < 0 || r.Left > r.Daily * r.Scale)
             throw new Refused("Invalid player data");
     }
     public void Leave(Guid key)
@@ -97,6 +98,8 @@ public sealed class Room
             foreach (var pair in seats.Where(p => p.Key != owner && now - p.Value.Seen > 20000).ToArray())
                 seats.Remove(pair.Key);
             Settle();
+            if (data.Target is { } target && seats.Any(p => p.Key != key && p.Value.Last.Target?.Token == target.Token))
+                throw new Refused("Invalid player data");
             if (!seats.TryGetValue(key, out var seat))
             {
                 if (expected != Guid.Empty)
@@ -109,8 +112,11 @@ public sealed class Room
                 seats.Add(key, seat);
             }
             Reading old = seat.Last;
-            if (data.Character != old.Character)
+            if (data.Character != old.Character || data.Role?.Kind != old.Role?.Kind)
                 throw new Refused("Character changed");
+            if (data.Target != null && data.Target.Token == old.Target?.Token &&
+                (data.Target != old.Target || data.Site != old.Site))
+                throw new Refused("Invalid player data");
             long delta = data.Clock - old.Clock;
             if (delta < 0)
                 throw new Refused("Clock reversed - rejoin");
@@ -136,7 +142,10 @@ public sealed class Room
             camp?.FinalizeThrough(confirmed);
             var all = seats.Values.OrderBy(s => s.Slot).ToArray();
             var members = all.Select(s => new Member(s.Slot, s.Last.Who, s.Last.Where, s.Last.Job, Budget(s.Last),
-                s.At, now - s.Seen <= 4000, s.Last.Site == data.Site && Here(data) && Here(s.Last), s.Last.Call, s.Last.Scene, s.Last.Action, Here(s.Last) ? s.Last.Need : null)).ToArray();
+                s.At, now - s.Seen <= 4000, s.Last.Site == data.Site && Here(data) && Here(s.Last), s.Last.Call, s.Last.Scene, s.Last.Action, Here(s.Last) ? s.Last.Need : null, s.Last.Role,
+                Here(s.Last) ? s.Last.Target : null, s.Last.Helping != null &&
+                    all.Any(p => p != s && now - p.Seen <= 4000 && Here(p.Last) && p.Last.Target?.Token == s.Last.Helping)
+                    ? s.Last.Helping : null)).ToArray();
             return new(Id, seat.Slot, confirmed, all.Max(s => s.At), all.Max(s => s.At + Budget(s.Last)), seat.Credit, members, camp?.Read(data, seat.At));
         }
     }
@@ -182,7 +191,7 @@ public sealed class Room
             }
             confirmed = end;
             foreach (var s in seats.Values)
-                if (s.Spans.TryPeek(out var segment) && segment.End == confirmed)
+                if (s.Spans.Count != 0 && s.Spans.Peek().End == confirmed)
                     s.Spans.Dequeue();
         }
     }

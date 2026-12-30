@@ -4,7 +4,7 @@ using System.IO;
 using System.Reflection;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(CSTILoader), "CSTI ModLoader", "0.5.0-rc.1", "IslandCoop contributors")]
+[assembly: MelonInfo(typeof(CSTILoader), "CSTI ModLoader", "0.6.0-rc.1", "IslandCoop contributors")]
 [assembly: MelonGame(null, null)]
 
 public sealed class CSTILoader : MelonMod

@@ -17,7 +17,7 @@ final class LocalTree implements Install.Tree {
     LocalTree(ContentResolver resolver, Uri uri) throws IOException {
         Install.check(uri != null && "content".equals(uri.getScheme()) && PROVIDER.equals(uri.getAuthority())
                         && DocumentsContract.isTreeUri(uri),
-                "请选择手机内部存储中的本地目录。");
+                "请选择手机内部存储中的本地目录 ");
         files = resolver;
         tree = uri;
         Install.root(this, DocumentsContract.getTreeDocumentId(uri));
@@ -28,7 +28,7 @@ final class LocalTree implements Install.Tree {
     private String require(Uri uri, String path) throws IOException {
         Install.check(uri != null && PROVIDER.equals(uri.getAuthority())
                         && path.equals(DocumentsContract.getDocumentId(uri)),
-                "系统未使用预期文件名。为保护原文件，操作已停止。");
+                "系统未使用预期文件名 为保护原文件 操作已停止 ");
         return path;
     }
     public String find(String parent, String name, boolean directory) throws IOException {
@@ -37,7 +37,7 @@ final class LocalTree implements Install.Tree {
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent);
         try (Cursor c = files.query(children, cols, null, null, null)) {
             Install.check(c != null && !c.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING, false),
-                    "读取未完成，请稍后刷新。");
+                    "读取未完成 请稍后刷新 ");
             return select(c, parent, name, directory);
         }
     }
@@ -49,7 +49,7 @@ final class LocalTree implements Install.Tree {
             Install.check(found == null && name.equals(c.getString(1))
                             && directory == Document.MIME_TYPE_DIR.equals(c.getString(2))
                             && (parent + "/" + name).equals(c.getString(0)),
-                    "文件名冲突或目录类型不符。请人工核对。");
+                    "文件名冲突或目录类型不符 请人工核对 ");
             found = c.getString(0);
         }
         return found;

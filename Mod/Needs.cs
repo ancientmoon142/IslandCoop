@@ -27,12 +27,13 @@ public sealed partial class Session
         int previous = Need?.Item == item ? Need.Count : 0;
         if (previous == 0 && change < 0)
             return;
-        int target = Math.Clamp(previous + change, 0, 99);
+        int target = Compat.Clamp(previous + change, 0, 99);
         if (target == 0)
         {
             ClearNeed();
             return;
         }
+        Withdraw();
         Need = new(item, target);
         needSite = Current.Site;
         nextRead = 0;
@@ -51,10 +52,25 @@ public sealed partial class Session
     }
     void Received(Ticket? before, CampView observed)
     {
-        if (Need == null || before is not { State: Progress.Committing } || Trade?.Pending != null ||
-           observed.Receipt is not { State: Result.Done } ack || ack.Token != before.Order.Token ||
-           before.Order.Direction != Direction.Take || before.Order.Item != Need.Item || before.Order.Site != needSite)
+        if (before is not { State: Progress.Committing } || Trade?.Pending != null ||
+            observed.Receipt is not { State: Result.Done } ack || ack.Token != before.Order.Token ||
+            before.Order.Direction != Direction.Take)
             return;
+        var order = before.Order;
+        if (Target is { Intent: Intent.Need, Card: not null } goal && order.Site == postingSite &&
+            goal.Card == Materials.Key(order.Item, order.Extra))
+        {
+            // A new token releases volunteers after a partial delivery. A delayed
+            // receipt will not be counted twice because the local ticket is closed.
+            if (goal.Count == 1)
+                Withdraw();
+            else
+            {
+                Target = goal with { Count = goal.Count - 1, Token = Guid.NewGuid() };
+                nextRead = 0;
+            }
+        }
+        if (Need == null || order.Item != Need.Item || order.Site != needSite) return;
         if (Need.Count == 1)
             ClearNeed();
         else

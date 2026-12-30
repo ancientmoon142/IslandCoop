@@ -1,19 +1,58 @@
-# IslandCoop 0.5.0-rc.1
+# 岛屿联机 0.6.0-rc.1
 
-Android ARM64 局域网模组候选版，支持房主在内最多四人。每人控制原游戏自己的角色和存档，队伍可以并行分工、交流需求、在同地共享营地物资，并自行启用陪伴效果。地图、事件和战斗独立推进。
+卡牌生存 热带岛屿的二至四人局域网协作模组
 
-**适配目标**为 Card Survival: Tropical Island v1.05ac、Unity 2019.4.38f1、LemonLoader 0.6.5.1 和 Android 10 起的 ARM64 手机。请使用测试存档。尚未完成 Android 10 原游戏启动、四台真机联机、系统目录选择和实际游戏存档写入验收。
+**公开测试版** 需要自备游戏 全队请一起升级到协议 7
 
-**先备份并验证能恢复。** 手机端配置框架可能清空游戏数据，详见[官方安装说明](https://github.com/LemonLoader/MelonLoader/wiki/Installation)。游戏和[第三方框架](https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1)需另行取得。助手不会替你备份、安装框架或修改游戏包。
+## 只选一个下载
 
-  安装助手为 IslandCoop-0.5.0-rc.1-android.apk。若需手动安装，下载同版本的 mod.zip，先看其中的快速开始。
+| 平台 | 下载 | 安装 |
+| --- | --- | --- |
+| 整队 | [整队合集 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-team.zip) | 解压后看 START.txt 电脑用 PC 手机用 Android |
+| Windows 和 Linux | [电脑整合包 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-win-linux.zip) | 完整解压后 Windows 运行 IslandCoop-Windows.exe Linux 运行 IslandCoop-Linux.sh |
+| Android | [安卓整合助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android-full.apk) | 首次从助手导出官方框架安装包 再打开导出的工具联网配置 已装匹配框架可直接选择目录 |
+| 电脑已有 BepInEx 5 x64 | [仅插件 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-plugin-only.zip) | 保留现有框架 |
+| 安卓已有 LemonLoader 0.6.5.1 | [轻量助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android.apk) | 检查目录后安装联机模组 |
 
-  每次启动核对完整 DLL 摘要并授权。队友加入前对照房主的四组校验码。不要通过公网开放房间。
+> **升级前用旧版结束交接 取回物资 备份游戏和联机目录**
+>
+> 自建角色的仓库按角色配置分开 旧库存不会自动合并
+>
+> **安卓手机执行 Patch 会清除游戏数据** 先确认备份能恢复 请阅读 [框架官方说明](https://github.com/LemonLoader/MelonLoader/wiki/Installation)
 
-  从旧版升级前，先完成交接并取回旧库存。本版本协议与旧版不兼容，仓库不自动迁移。
+Linux 和 Steam Deck 请启用 Proton 再将下行复制到 Steam 游戏启动选项
 
-  校验信息见 SHA256SUMS.txt、SHA256SUMS.sig、SIGNING-CERT.crt 和 build-info.json。测试范围见 VALIDATION.md。
+```text
+WINEDLLOVERRIDES="winhttp.dll=n,b" %command%
+```
 
-  原创代码采用 GPL-3.0-only。对应源码和构建脚本见 IslandCoop-0.5.0-rc.1-source.zip，许可全文见 LICENSE。
+电脑从 Steam 启动后按 **F8** 安卓每次启动在 **Mods** 中核对完整校验值再加载 **IslandCoop**
 
-This is a pre-release. Every player uses a separate local save. Back up first and use disposable saves. Full Android 10 and four-device gameplay validation is pending.
+点 **Coop** 再点 **中文** 打开 **岛屿手册** 各自读档保存一次 房主创建房间并点 **PIN** 队友使用私有地址和六位房间码连接 逐组对照四组校验码 一致后才确认
+
+## 新增玩法
+
+- 预览猎人 农夫 游客和人鱼开局 复制特质 在读档前拟定自建方案 再到原版新游戏创建角色
+- 十三个手册章节 查看蓝图阶段 材料缺额 工具 液体数量 指南 事件 行动和关联内容
+- 十八种工种 五种协作目标 支持队友认领 取消和对齐结束时间
+- 修正七种指定设施的地点卡识别 扩展仓库支持更多符合检查的普通堆叠物品
+- 清理模组面板和安装提示中的装饰符号
+
+地图 战斗 事件和背包各自推进 未实现整个世界同步 陪伴会影响孤独感 交接会改动真实卡牌并自动保存 唯一物品和带状态的复杂卡牌受限
+
+## 验证范围
+
+| 已检查 | 方法与范围 |
+| --- | --- |
+| 角色和手册 | 本地 v1.05ac 游戏数据驱动的模拟检查 2860 个注册对象 其中包含 1908 张卡牌 89 项特质 303 个目标 另有 488 条指南和 119 个页面 |
+| 蓝图 | 核对 440 个阶段 1129 条材料要求和 58 项液体条件 |
+| 行动和说明 | 核对 3053 条行动及 3813 条触发与结果关联 模拟 536 条指南内容的显示和隐藏 |
+| 中英文 | 电脑和安卓各完成 6934 次目标编码与读回 真实样本有十一类卡牌 手牌类别用模拟样例补测 |
+| 多人 | 实际插件与模拟游戏对象 四个本机进程检查电脑组 电脑房主混合组 安卓房主混合组 |
+| 安装 | Windows 命令行 Linux 脚本和安卓助手均使用测试目录 检查升级和失败回退 |
+
+**尚未验证** 原游戏内逐场战斗 事件分支和结局 实机存档写入与恢复 四台物理设备联机及手机系统文件选择器 请先用可舍弃的存档试用
+
+[电脑安装](https://github.com/ancientmoon142/IslandCoop/blob/v0.6.0-rc.1/docs/DESKTOP.md)　[手机速查](https://github.com/ancientmoon142/IslandCoop/blob/v0.6.0-rc.1/快速开始.txt)　[玩法手册](https://github.com/ancientmoon142/IslandCoop/blob/v0.6.0-rc.1/docs/CONTENT.md)　[测试明细](https://github.com/ancientmoon142/IslandCoop/blob/v0.6.0-rc.1/docs/TESTING.md)　[校验和回退](https://github.com/ancientmoon142/IslandCoop/blob/v0.6.0-rc.1/docs/RELEASE.md)
+
+原版游戏和存档不在发行包中 项目源码和许可随版发布 发布附件提供签名校验清单

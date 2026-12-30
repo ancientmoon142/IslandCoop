@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Reflection;
-using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json.Serialization;
 namespace Island;
 
 // Private local binding. File names and the save slot never go on the wire.
@@ -32,8 +30,9 @@ public sealed partial class Game
         string filename = Text(file, "FileName");
         if (file == null || filename.Length is < 1 or > 512)
             return null;
-        string input = string.Concat("IslandCoop/1|", index.ToString(System.Globalization.CultureInfo.InvariantCulture), "|", filename, "|", role);
-        string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
+        string localRole = role == "custom" ? "custom/" + CharacterStamp : role;
+        string input = string.Concat("IslandCoop/1|", index.ToString(System.Globalization.CultureInfo.InvariantCulture), "|", filename, "|", localRole);
+        string key = Compat.Digest(Encoding.UTF8.GetBytes(input));
         var call = savesType!.GetMethod("AutoSaveGame", BindingFlags.Instance | BindingFlags.Public, null, new[] { typeof(bool) }, null);
         if (call?.ReturnType != typeof(bool))
             return null;
@@ -61,9 +60,7 @@ public sealed partial class Game
         object? snapshot = Get(slot.Value.File, "MainData");
         if (snapshot == null || Get(snapshot, "CurrentCardsData") == null)
             throw new Refused("Save your game first");
-        string who = Text(snapshot, "CurrentCharacter");
-        if (who.Length > 0 && !who.Equals(r.Character, StringComparison.OrdinalIgnoreCase))
-            throw new Refused("Saved character mismatch");
+        VerifyCharacter(snapshot, r);
     }
     object SavedBoard(string key, Reading r)
     {
@@ -75,21 +72,19 @@ public sealed partial class Game
            Int(snapshot, "CurrentDayTimePoints") != Int(gm, "DayTimePoints") ||
            r.Scale > 1 && Int(snapshot, "CurrentMiniTicks") != Int(gm, "CurrentMiniTicks") ||
            Int(snapshot, "CurrentTravelIndex") != Int(gm, "CurrentTravelIndex"))
-            throw new Refused("Saved clock / route mismatch");
-        string who = Text(snapshot, "CurrentCharacter");
-        if (who.Length > 0 && !who.Equals(r.Character, StringComparison.OrdinalIgnoreCase))
-            throw new Refused("Saved character mismatch");
+            throw new Refused("Saved clock or route mismatch");
+        VerifyCharacter(snapshot, r);
         string savedArea = Text(Get(snapshot, "CurrentEnvironmentCard"), "CardID");
         if (savedArea.Length > 0 && !savedArea.Equals(Text(Get(gm, "CurrentEnvironment"), "UniqueID"), StringComparison.OrdinalIgnoreCase))
             throw new Refused("Saved area mismatch");
         return Need(snapshot, "CurrentCardsData");
     }
-    int CountSaved(object saved, int item)
+    int CountSaved(object saved, int item, string? extra)
     {
         int count = 0;
         foreach (var card in Elements(saved, 12000))
         {
-            if (Materials.Index(Text(card, "CardID")) != item || Flag(card, "NotYetCreated"))
+            if (!StringComparer.OrdinalIgnoreCase.Equals(Text(card, "CardID"), Materials.Key(item, extra)) || Flag(card, "NotYetCreated"))
                 continue;
             string slot = Text(Get(card, "SlotInformation"), "SlotType");
             if (slot.Length == 0)
@@ -99,14 +94,14 @@ public sealed partial class Game
         }
         return count;
     }
-    int BoardCount(int item)
+    int BoardCount(int item, string? extra)
     {
         int count = 0;
         foreach (var card in Elements(Need(gm!, "AllCards"), 12000))
         {
             if (Flag(card, "Destroyed") || Flag(card, "InBackground") || Flag(card, "IsInventoryCard") || Get(card, "CurrentContainer") != null)
                 continue;
-            if (Materials.Index(Text(Get(card, "CardModel"), "UniqueID")) == item &&
+            if (StringComparer.OrdinalIgnoreCase.Equals(Text(Get(card, "CardModel"), "UniqueID"), Materials.Key(item, extra)) &&
                 Text(Get(card, "CurrentSlotInfo"), "SlotType") == Materials.Type(item))
                 count++;
         }
@@ -114,16 +109,17 @@ public sealed partial class Game
     }
     public void CheckEvidence(TransferMark mark, Reading r)
     {
-        if (mark.Clock == r.Clock && mark.Site == r.Site && CountSaved(SavedBoard(mark.Key, r), mark.Item) != mark.SavedCount)
+        if (mark.Clock == r.Clock && mark.Site == r.Site && CountSaved(SavedBoard(mark.Key, r), mark.Item, mark.Extra) != mark.SavedCount)
             throw new Refused("Saved stock changed - check backup");
     }
-    public int SaveMove(string key, Reading r, int item)
+    public int SaveMove(string key, Reading r, int item, string? extra = null)
     {
         CheckSave(key, r);
-        int actual = BoardCount(item);
+        if (!Materials.Valid(item, extra)) throw new Refused("Unverified item model");
+        int actual = BoardCount(item, extra);
         if (saveCall!.Invoke(saveOwner, new object[] { false }) is not true)
             throw new Refused("Game save failed");
-        int saved = CountSaved(SavedBoard(key, r), item);
+        int saved = CountSaved(SavedBoard(key, r), item, extra);
         if (saved != actual)
             throw new Refused("Saved stock mismatch");
         return saved;
@@ -135,4 +131,4 @@ public sealed record TransferMark(
     [property: JsonRequired] Guid Token,
     [property: JsonRequired] string Site,
     [property: JsonRequired] int Item,
-    [property: JsonRequired] int SavedCount);
+    [property: JsonRequired] int SavedCount, string? Extra = null);

@@ -140,6 +140,81 @@ SPEC = {
 }
 
 
+# Extra fields used for native character, book and extended stock support.
+CONTENT = {
+    "GameManager": "CurrentGamemode IsSafeMode CharacterDifficultyScore LocationCards EncounteredEvents UnlockedImprovements BlueprintModelCards AllPerks AllObjectives HiddenObjectives CurrentExplorableCard",
+    "Gamemode": "PlayableCharacters PremadeCustomCharacters ModeName",
+    "PlayerCharacter": "CustomCharacter PortraitID CharacterScore Environment Weather Locations StartingClothes BaseAndItemCards CharacterPerks",
+    "CharacterPerk": "PerkName DifficultyRating OverrideWeather OverrideEnvironment AddedCards EquippedCards",
+    "GameSaveData": "CharacterData",
+    "PlayerCharacterSaveData": "CharacterName PortraitID CharacterPerks IsValid",
+    "UniqueIDScriptable": "AllUniqueObjects",
+    "CardTypes": "Location Event Environment Weather Hand Explorable Liquid EnvImprovement EnvDamage",
+    "CardData": "CanPile CannotBeTrashed IsTravellingCard IsWeapon IsArmor IsAmmo IsCover HasPassiveEffects HasRemoteEffects CanCook CardTags EquipmentTags CardInteractions DismantleActions BlueprintStages BlueprintResult",
+    "CardTag": "InGameName",
+    "EquipmentTag": "InGameName",
+    "BlueprintStage": "RequiredElements",
+    "BlueprintElement": "RequiredCard RequiredTabGroup DontSpend RequiredQuantity",
+    "CardDrop": "DroppedCard",
+    "CardTabGroup": "TabName",
+    "GameStat": "GameName VisibleInDetailedList",
+    "StatStatus": "GameName",
+    "InGameStat": "NormalizedVisibleValue CurrentStatuses",
+    "InGameCardBase": "HasExternalPassiveEffects CurrentLiquidQuantity CurrentSpoilagePercent CurrentUsagePercent CurrentFuelPercent",
+    "CompletableObject": "Complete CompletionPercent",
+    "Objective": "JournalObjective ObjectiveDescription",
+    "EncounterPopup": "OngoingEncounter CurrentEncounter",
+    "InGameEncounter": "EncounterModel",
+    "Encounter": "EncounterTitle EnemyName PlayerActions",
+    "GenericEncounterPlayerAction": "ActionName",
+    "PerkGroup": "GroupName",
+    "PerkTabGroup": "TabName",
+    "BookmarkGroup": "GroupName",
+    "GameModifierPackage": "PackageName",
+}
+BOOK_LINKS = {
+    "GuideManager": "AllEntries GuidePages",
+    "GuideEntry": "GetLocalizedTitle GetLocalizedDescription OverrideTitle AssociatedCards AssociatedStats RelatedEntries ExplicitPage",
+    "GameManager": "Journal Guide DefaultGuide DefaultJournal CurrentModifierPackages AllSelfActions AllBlueprintModels PurchasableBlueprintCards",
+    "PlayerCharacter": "Journal Guide InitialStatModifiers",
+    "CharacterPerk": "PerkDescription PerkUnlockConditions StartingStatModifiers PassiveStatModifiers",
+    "CompletableObject": "StartUnlocked CardsOnBoardObjectives NestedObjectives",
+    "CardOnBoardSubObjective": "Quantity Card",
+    "ObjectiveSubObjective": "ObjectiveCondition",
+    "Objective": "RelatedPages OnCompleteActions",
+    "ContentDisplayer": "AllPages",
+    "ContentPage": "PageTitle Sections",
+    "ContentSection": "Entries",
+    "PieceOfInfo": "Title Content CanShow RelatedObjective",
+    "SelfTriggeredAction": "Actions",
+    "CardData": "CardDescription UnlockConditionsDesc BPRandomSingleDrop ExplicitBlueprintNeeded DefaultEnvCards BlueprintStatModifications PassiveStatEffects BuildingCardConditions BlueprintCardConditions BuildingTagConditions BlueprintTagConditions OnStatsChangeActions",
+    "BlueprintElement": "RequiredLiquidContent",
+    "LiquidContentCondition": "RequiredLiquid RequiredGroup IsActive IsEmpty RequiredQuantity",
+    "CardAction": "ActionDescription StatModifications ProducedCards BlueprintsFullUnlock RequiredCardsOnBoard RequiredTagsOnBoard RequiredStatValues",
+    "CardOnCardAction": "CompatibleCards",
+    "CardInteractionTrigger": "TriggerCards TriggerTags",
+    "CardOnBoardCondition": "TriggerCard Inverted",
+    "TagOnBoardCondition": "TriggerTag Inverted",
+    "CardsDropCollection": "DroppedCards CreatedLiquid DroppedEncounter",
+    "LiquidDrop": "LiquidCard",
+    "CardDrop": "Quantity",
+    "CardTabGroup": "IncludedCards",
+    "BookmarkGroup": "IncludedCards",
+    "ExclusiveCardOnBoardGroup": "ExclusiveCards",
+    "Gamemode": "ModeDescription InitialStatModifiers BaseAndItemCards Locations Environment Weather",
+    "GameModifierPackage": "PackageDescription StartingStatModifiers AddedCards",
+    "PerkGroup": "PerksList",
+    "PerkTabGroup": "ContainedPerks",
+    "GameStat": "Description RequiredPerks Statuses",
+    "StatStatus": "Description EffectsOnStats",
+    "StatModifier": "Stat",
+    "StatValueTrigger": "Stat"
+}
+for owner, members in [*CONTENT.items(), *BOOK_LINKS.items()]:
+    previous, calls = SPEC.get(owner, ("", ""))
+    SPEC[owner] = ((previous + " " + members).strip(), calls)
+
+
 def require(ok, message):
     if not ok:
         raise ValueError(message)
@@ -212,6 +287,15 @@ def check_identifiers(archive):
                 del pending[label]
     require(not pending, f"Missing identifiers for: {sorted(pending)}")
     print("APK_OK 31 unique candidate material and facility IDs")
+    raw = read_entry(archive, "sharedassets0.assets.split129")
+    roles = (ROOT / "Mod/Survivors.cs").read_text()
+    pairs = re.findall(r'\(Survivor\.(\w+), "([a-f0-9]{32})"\)', roles)
+    require({name for name, _ in pairs} == {"Hunter", "Farmer", "Tourist", "Mermaid"}
+            and len({uid for _, uid in pairs}) == len(pairs) == 4, "Unexpected preset definitions")
+    for label, uid in pairs:
+        entry = struct.pack("<I", len(label)) + label.encode() + b"\0" * (-len(label) % 4)
+        require(entry + struct.pack("<I", 32) + uid.encode() in raw, "Unknown preset " + label)
+    print("APK_OK four preset identifiers and custom character save bindings")
     raw = read_entry(archive, "sharedassets0.assets.split130")
     game = (ROOT / "Mod/Game.cs").read_text()
     uid = re.search(r'Loneliness\s*=\s*"([a-f0-9]{32})"', game)[1]

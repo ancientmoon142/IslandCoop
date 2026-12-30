@@ -1,6 +1,9 @@
 {
-  "version": "0.5.0-rc.1",
+  "version": "0.6.0-rc.1",
   "android10_game": false,
+  "windows_game": false,
+  "proton_game": false,
+  "mixed_devices": false,
   "four_physical_devices": false,
   "native_saves": false,
   "system_picker": false,

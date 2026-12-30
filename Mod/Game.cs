@@ -57,12 +57,18 @@ public sealed partial class Game
             return null;
         var type = obj as Type ?? obj.GetType();
         object? instance = obj is Type ? null : obj;
-        return Member(type, name) switch
+        object? value = Member(type, name) switch
         {
             PropertyInfo p when instance != null || p.GetMethod?.IsStatic == true => p.GetValue(instance),
             FieldInfo f when instance != null || f.IsStatic => f.GetValue(instance),
             _ => null
         };
+#if ISLAND_DESKTOP
+        // Reflection boxes Unity's destroyed objects as non-null CLR references.
+        if (value is UnityEngine.Object unity && unity == null)
+            return null;
+#endif
+        return value;
     }
     object Need(object obj, string name) => Get(obj, name) ?? throw new MissingMemberException(name);
     int Int(object o, string n) => Convert.ToInt32(Need(o, n), CultureInfo.InvariantCulture);
@@ -71,12 +77,12 @@ public sealed partial class Game
     string Display(object o, string label, string fallback)
     {
         var localized = Get(o, label);
-        string name = UseLocalized ? Text(localized, "LocalizedText") : "";
+        string name = UseLocalized ? OptionalText(localized, "LocalizedText") : "";
         if (name.Length == 0)
-            name = Text(localized, "DefaultText");
+            name = OptionalText(localized, "DefaultText");
         if (name.Length == 0)
             name = Text(o, "name");
-        name = new string(name.Where(c => !char.IsControl(c) && c != '<' && c != '>').Take(28).ToArray()).Trim();
+        name = Plain(name, 28);
         return name.Length == 0 ? fallback : name;
     }
     public Reading? Read(Job job, long deadline, bool effects)
@@ -99,7 +105,7 @@ public sealed partial class Game
             if (g == null || Flag(g, "IsInitializing") || Flag(g, "IsCatchingUp") || Flag(g, "EnvironmentTransition") ||
                Flag(g, "LeavingEnvironment") || Get(g, "CardsLoaded") is false)
             {
-                State = "Waiting for game / travel";
+                State = "Waiting for game or travel";
                 return null;
             }
             object settings = Need(g, "DaySettings"), player = Need(g, "CurrentPlayerCharacter"), place = Need(g, "CurrentEnvironment");
@@ -109,12 +115,10 @@ public sealed partial class Game
             if (day < 0 || ticks < 0 || ticks > daily || mini < 0 || mini >= scale || daily is < 1 or > 4096 || scale is < 1 or > 256)
                 throw new Refused("Clock format unsupported");
             long clock = checked(((long)day * daily + ticks) * scale + mini);
-            var role = Text(player, "UniqueID");
-            if (role.Length == 0)
-                role = Text(player, "name");
+            var (role, who, profile) = ReadSurvivor(g, player, day);
             string area = Text(place, "UniqueID");
             if (role.Length == 0 || area.Length == 0)
-                throw new Refused("No character / area ID");
+                throw new Refused("No character or area ID");
             int route = Int(g, "CurrentTravelIndex");
             string site = area + "@" + route;
             if (route > 0)
@@ -125,8 +129,8 @@ public sealed partial class Game
             var action = LiveAction(g, clock, daily, scale);
             if (action?.Away == true)
                 job = Job.Travel;
-            var read = new Reading(role, Display(player, "CharacterName", "Survivor"), site, Display(place, "CardName", "Area"),
-                            clock, daily, scale, job, (int)Math.Clamp(deadline - clock, 0, daily * scale), effects, Action: action);
+            var read = new Reading(role, who, site, Display(place, "CardName", "Area"),
+                            clock, daily, scale, job, (int)Compat.Clamp(deadline - clock, 0, daily * scale), effects, Action: action, Role: profile);
             Room.Check(read);
             gm = g;
             BindSave(role);
@@ -174,10 +178,10 @@ public sealed partial class Game
     }
     public float Apply(float amount)
     {
-        if (!Ready() || !(amount > 0) || !float.IsFinite(amount))
+        if (!Ready() || !(amount > 0) || !Compat.Finite(amount))
             return 0;
         object? stat = Stat();
-        if (stat == null || Get(stat, "CurrentBaseValue") is not float x || !float.IsFinite(x) || x < 0 || x > 4880)
+        if (stat == null || Get(stat, "CurrentBaseValue") is not float x || !Compat.Finite(x) || x < 0 || x > 4880)
             throw new Refused("Bond stat unavailable");
         float value = Math.Max(0, x - amount);
         if (x == value)

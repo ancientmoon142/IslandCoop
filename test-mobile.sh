@@ -35,4 +35,14 @@ COOP_DOTNET="$temp/run" bash test-four.sh
 if [ "${COOP_FLOW:-0}" = 1 ]; then
     COOP_DOTNET="$temp/run" python3 tools/test_flow.py
 fi
+if [ "${COOP_DESKTOP:-0}" = 1 ]; then
+    team=(--mixed)
+    if [ -n "${COOP_DESKTOP_APK:-}" ]; then
+        team=(--apk "$COOP_DESKTOP_APK")
+    fi
+    COOP_DOTNET="$temp/run" python3 Desktop/team.py "${team[@]}"
+    if [ -n "${CSTI_TEST_APK:-}" ] && [ -n "${CSTI_PC_MANAGED:-}" ]; then
+        COOP_DOTNET="$temp/run" python3 tools/check_content.py "$CSTI_TEST_APK" "$CSTI_PC_MANAGED"
+    fi
+fi
 echo MOBILE_RUNTIME_PASS

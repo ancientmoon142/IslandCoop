@@ -36,8 +36,17 @@ public static class Materials
         ("Loom","dba44fba7e38acd41bee325d28cd455e"),
         ("ShelteredLeafBed","5afd12f21090ba748adac85deeae91f4"),
     };
+    // The original 31 indices are immutable so existing journals still replay.
+    // Other plain items travel by their complete game ID, never by registry order.
+    public const int Additional = -1;
+    public static bool Valid(int item, string? extra) =>
+        item == Additional ? Goal.CardId(extra) && extra != "00000000000000000000000000000000" && Index(extra!) < 0 :
+        item >= 0 && item < Count && extra == null;
+    internal static string Key(int item, string? extra) => extra ?? Id(item);
     public static bool Facility(int item) => item >= 24 && item < list.Length;
-    public static string Type(int item) => Facility(item) ? "Base" : "Item";
+    // The original placed furniture uses Location in both v1.05ac enums.
+    // Only the seven listed IDs are candidates. Travel destinations are never accepted.
+    public static string Type(int item) => Facility(item) ? "Location" : "Item";
     public static int Count => list.Length;
     public static string Label(int n) => list[n].Label;
     public static string Id(int n) => list[n].Id;

@@ -63,7 +63,7 @@ def check_ui_strings(data):
     require(data[:4] == b"dex\n" and len(data) >= 112, "Invalid DEX header")
     count, offset = struct.unpack_from("<II", data, 56)
     require(count > 0 and offset + 4 * count <= len(data), "Invalid DEX string table")
-    forbidden = tuple(chr(c).encode() for c in (0x2022, 0x00B7))
+    forbidden = tuple(chr(c).encode() for c in (0x2022, 0x00B7, 0x3002, 0x3001, 0xFF0C))
     for i in range(count):
         pos, = struct.unpack_from("<I", data, offset + 4 * i)
         for _ in range(5):

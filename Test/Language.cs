@@ -7,7 +7,7 @@ public static partial class Tests
     {
         var gm = GameManager.Instance = new GameManager();
         GameLoad.Instance = new GameLoad();
-        string folder = Directory.CreateTempSubdirectory("csti-ui-").FullName;
+        string folder = TempFolder("csti-ui-").FullName;
         var s = new Session(new Game(), folder);
         try
         {
@@ -21,7 +21,7 @@ public static partial class Tests
                 if (UnityEngine.GUI.Click != null)
                     throw new Exception("Button not found " + word);
             }
-            Press("Co-op");
+            Press("Coop");
             s.Tick();
             Press("中文");
             Press("房主地址");
@@ -35,7 +35,7 @@ public static partial class Tests
             s.Begin(bind: IPAddress.Loopback, port: 0);
             s.Tick();
             Press("工种");
-            Press("+ ");
+            Press("增加 ");
             s.Tick();
             Ok(s.Job == Job.Gather && s.Current.Left == 4, "Chinese planning controls");
             using var peer = new Peer(R(0, "test_location@0", left: 11), IPAddress.Loopback, s.Code, s.Port, s.Identity);
@@ -47,7 +47,7 @@ public static partial class Tests
             Press("清空计划");
             s.Tick();
             Ok(s.Current.Left == 0 && s.Job == Job.Gather, "clear a plan without changing the actual game job");
-            Press("#2 ");
+            Press("队员 2 ");
             s.Tick();
             Ok(s.Current.Left == 11 && gm.DayTimePoints == 8, "tapping a survivor copies only their finish time");
             Press("补齐落后");
@@ -80,7 +80,7 @@ public static partial class Tests
             Press("离开");
             Press("确认离开");
             Press("EN");
-            Press("Hide Co-op");
+            Press("Hide Coop");
             Ok(!s.Active && !s.Visible, "Chinese panel closes and switches back");
         }
         finally

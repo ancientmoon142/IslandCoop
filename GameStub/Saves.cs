@@ -9,6 +9,7 @@ public class GameSaveData
 {
     public int CurrentDay, CurrentDayTimePoints, CurrentMiniTicks, CurrentTravelIndex;
     public string CurrentCharacter;
+    public PlayerCharacterSaveData CharacterData;
     public CardSaveData CurrentEnvironmentCard;
     public List<CardSaveData> CurrentCardsData = new();
 }
@@ -42,6 +43,7 @@ public class GameLoad
                 CurrentMiniTicks = gm.CurrentMiniTicks,
                 CurrentTravelIndex = gm.CurrentTravelIndex,
                 CurrentCharacter = GameManager.CurrentPlayerCharacter.UniqueID,
+                CharacterData = PlayerCharacterSaveData.From(GameManager.CurrentPlayerCharacter),
                 CurrentEnvironmentCard = new() { CardID = gm.CurrentEnvironment.UniqueID },
                 CurrentCardsData = LostCards ? new List<CardSaveData>() : gm.AllCards
                     .Where(c => !c.Destroyed && !c.InBackground && !c.IsInventoryCard && c.CurrentContainer == null && c.CardModel != null)

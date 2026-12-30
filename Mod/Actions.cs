@@ -17,9 +17,9 @@ public sealed partial class Game
         MinutesPerUnit = 1440d / (daily * scale);
         try
         {
-            if (Get(settings, "PointToHours") is float tick && tick > 0 && float.IsFinite(tick) && Math.Abs(tick * daily - 24) < 0.02)
+            if (Get(settings, "PointToHours") is float tick && tick > 0 && Compat.Finite(tick) && Math.Abs(tick * daily - 24) < 0.02)
                 MinutesPerUnit = 60d * tick / scale;
-            if (scale > 1 && Get(settings, "MiniTicksToHours") is float mini && mini > 0 && float.IsFinite(mini) && Math.Abs(mini * daily * scale - 24) < 0.02)
+            if (scale > 1 && Get(settings, "MiniTicksToHours") is float mini && mini > 0 && Compat.Finite(mini) && Math.Abs(mini * daily * scale - 24) < 0.02)
                 MinutesPerUnit = 60d * mini;
         }
         catch { /* daily and mini-tick counts still determine the time conversion */ }

@@ -5,7 +5,7 @@ public static partial class Tests
 {
     static async Task SupplyCases()
     {
-        string folder = Directory.CreateTempSubdirectory("island-needs-").FullName;
+        string folder = TempFolder("island-needs-").FullName;
         var s = new Session(new Game(), folder);
         try
         {
@@ -31,24 +31,24 @@ public static partial class Tests
             using var other = new Peer(ask, IPAddress.Loopback, s.Code, s.Port, s.Identity);
             await Until(() => { s.Tick(); return s.Board.Members.Length == 2; });
             Ok(s.Board.Members[1].Need is { Item: 1, Count: 2 } && gm.Calls == 1 && save.Writes == 0, "material requests are visible but do not move cards");
-            Hit("Co-op");
-            Hit("#2");
-            Hit("Beach   /   Stone");
+            Hit("Coop");
+            Hit("Seat 2");
+            Hit("Beach   Stone");
             Ok(s.CampOpen && s.Trade.Pending == null, "tap nearby member to inspect requested material");
-            Hit("Need 0 +");
+            Hit("Need 0 Add");
             s.Tick();
-            Hit("Need 1 +");
+            Hit("Need 1 Add");
             s.Tick();
             await Until(() => { s.Tick(); return other.Snapshot?.Members[0].Need?.Count == 2; });
             Ok(s.Need == new SupplyNeed(1, 2) && save.Writes == 0, "request quantity replicated over TCP");
-            Hit("Need -");
+            Hit("Need less");
             s.Tick();
             Hit("Store 1");
-            Hit("Remove + SAVE?");
+            Hit("Remove and save");
             await Until(() => { s.Tick(); return s.Trade.Pending == null && s.Board.Camp.Stock[1] == 1; });
             Ok(s.Need?.Count == 1, "deposit does not satisfy your own request");
             Hit("Take 1");
-            Hit("Receive + SAVE?");
+            Hit("Receive and save");
             await Until(() => { s.Tick(); return s.Trade.Pending == null && s.Board.Camp.Stock[1] == 0; });
             Ok(s.Need == null && save.Writes == 2 && s.Game.Inventory().Single().Item == 1, "confirmed receipt clears matching request exactly once");
             s.AskFor(0, 1);
@@ -58,7 +58,7 @@ public static partial class Tests
             s.Tick();
             Ok(s.Need == null, "change of location clears previous request");
             Hit("Team");
-            Hit("#2");
+            Hit("Seat 2");
             Ok(!s.CampOpen, "remote request cannot open an unrelated location");
             Throws(() => Room.Check(R() with { Need = new(0, 0) }), "zero request rejected");
             Throws(() => Room.Check(R() with { Need = new(Materials.Count, 1) }), "unknown request item rejected");

@@ -74,9 +74,9 @@ static void RunTests()
         Tap("Disable on restart");
         Check(ui.Disabled(ui.Mods[0]), "menu disabled flag");
         Tap("Enable on restart");
-        Tap("1/2");
+        Tap("1 of 2");
         for (int n = 0; n < 4; n++)
-            Tap($"{n + 1}/4   {ui.Mods[1].Hash.Substring(16 * n, 16)}");
+            Tap($"{n + 1} of 4   {ui.Mods[1].Hash.Substring(16 * n, 16)}");
         foreach (var size in new[] { (300, 240), (360, 640), (720, 1280), (2400, 1080), (1280, 720) })
         {
             UnityEngine.Screen.width = size.Item1;

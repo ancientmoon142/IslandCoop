@@ -17,7 +17,10 @@ public static partial class Tests
         }
         bool All(string name) => Enumerable.Range(0, 4).All(i => File.Exists(Flag(name + "-" + i)));
         var gm = GameManager.Instance = new GameManager { CurrentDay = player + 1, DayTimePoints = 12 + player };
-        GameManager.CurrentPlayerCharacter = new Actor { UniqueID = "role-" + player, name = "Survivor" + player };
+        var actor = GameManager.CurrentPlayerCharacter = player is 0 or 3
+            ? Custom("Survivor" + player, "build-" + player)
+            : Presets()[player];
+        actor.CharacterName = Title("Survivor" + player);
         var alone = new InGameStat();
         alone.StatModel.UniqueID = Game.Loneliness;
         gm.AllStats.Add(alone);
@@ -27,6 +30,8 @@ public static partial class Tests
             GameManager.GiveCard(item, true);
         GameLoad.Instance = new GameLoad();
         GameLoad.Instance.Games[0].FileName = "private-file-" + player;
+        GameLoad.Instance.Games[0].MainData.CurrentCharacter = actor.UniqueID;
+        GameLoad.Instance.Games[0].MainData.CharacterData = PlayerCharacterSaveData.From(actor);
         string saves = Environment.GetEnvironmentVariable("COOP_TEST_SAVES") ?? folder;
         var s = new Session(new Game(), Path.Combine(saves, "saves-" + player));
         int original = gm.DayTimePoints;
@@ -76,6 +81,9 @@ public static partial class Tests
             }
             Pump("four connected", () => s.Board?.Members.Length == 4 && s.Trade != null);
             Check(s.Board.Members.Select(m => m.Who).Distinct().Count() == 4, "four distinct characters");
+            Check(s.Board.Members.Count(m => m.Role?.Kind == Survivor.Custom) == 2 &&
+                s.Board.Members.Any(m => m.Role?.Kind == Survivor.Farmer) &&
+                s.Board.Members.Any(m => m.Role?.Kind == Survivor.Tourist), "mixed presets and custom players");
             Check(s.Board.Confirmed == 0 && s.Board.Frontier == 0 && !s.Effects, "relative clock and opt-in");
             if (player == 1)
                 s.AskFor(0, 1);
@@ -113,7 +121,7 @@ public static partial class Tests
             Pump("finish transfers", () => s.Board.Camp.Stock[0] == 0 && s.Trade.Pending == null);
             Barrier("finished");
             int cards = s.Game.Inventory().Sum(b => b.Count), writes = GameLoad.Instance.Writes;
-            Check(gm.CurrentDay == player + 1 && GameManager.CurrentPlayerCharacter.UniqueID == "role-" + player, "save ownership");
+            Check(gm.CurrentDay == player + 1 && GameManager.CurrentPlayerCharacter == actor, "save ownership");
             Check(player == 0 ? cards == 0 && writes == 1 : player == 3 ? cards == 0 && writes == 0 : cards <= 1 && writes == cards, "local autosaves");
             if (player == 1)
                 Check((s.Need?.Count ?? 0) == 1 - cards, "requested material follows delivered quantity");
@@ -128,6 +136,7 @@ public static partial class Tests
                 Check(results.Sum(x => int.Parse(x[1])) == 1 && results.Sum(x => int.Parse(x[2])) == 2, "one item and exactly two saves");
                 Console.WriteLine("PASS encrypted TLS sessions verified by all guests before sending their PIN");
                 Console.WriteLine("PASS 4 private processes with different characters, saves and start times");
+                Console.WriteLine("PASS two custom survivors with two presets in one room");
                 Console.WriteLine("PASS 4 real session clocks, simultaneous plans, limited talk and native Rest doubles");
                 Console.WriteLine("PASS specific material request delivered to all four sessions");
                 Console.WriteLine("PASS 1 host deposit and 2 competing guest requests yield 1 item and 2 saves");

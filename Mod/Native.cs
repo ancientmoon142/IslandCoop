@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-using System.Text.Json.Serialization;
 using System.Reflection;
 namespace Island;
 
-public sealed record Bundle([property: JsonRequired] int Item, [property: JsonRequired] int Count, [property: JsonRequired] int Index);
+public sealed record Bundle([property: JsonRequired] int Item, [property: JsonRequired] int Count, [property: JsonRequired] int Index, string? Extra = null);
 public sealed partial class Game
 {
     IEnumerable<object> Elements(object? source, int limit = 4096)
@@ -23,7 +22,7 @@ public sealed partial class Game
     }
     bool Ready() => SafeToWrite() && Get(gm, "LeavingEnvironment") is false &&
         StateName(gm!) == "SELECT" && !Flag(gm!, "PerformingObjectiveActions") &&
-        !Flag(gm!, "AnyActionBlockers") && Get(gm, "DraggedCard") == null && Get(gm, "CurrentEventCard") == null;
+        !Flag(gm!, "AnyActionBlockers") && Get(gm, "DraggedCard") == null && Get(gm, "CurrentEventCard") == null && !InEncounter();
     public SceneInfo? Observe()
     {
         if (gm == null)
@@ -45,27 +44,41 @@ public sealed partial class Game
                 if (Flag(card, "IsBlueprintInstance") || type == "Blueprint" && Get(card, "BlueprintData") != null)
                 {
                     var pct = Convert.ToSingle(Get(card, "BlueprintBuildPercentage") ?? 0f);
-                    if (float.IsFinite(pct))
-                        progress = Display(model, "CardName", "Building") + " " + Math.Clamp(pct <= 1 ? pct * 100 : pct, 0, 100).ToString("0") + "%";
+                    if (Compat.Finite(pct))
+                        progress = Display(model, "CardName", "Building") + " " + Compat.Clamp(pct <= 1 ? pct * 100 : pct, 0, 100).ToString("0") + "%";
                 }
-                else if (type == "Base" && Text(Get(card, "CurrentSlotInfo"), "SlotType") == "Base")
+                else if ((type == "Base" || type == "Location" && Materials.Facility(Materials.Index(Text(model, "UniqueID")))) &&
+                    Text(Get(card, "CurrentSlotInfo"), "SlotType") == type)
                 {
                     var label = Display(model, "CardName", "Base");
-                    buildings[label] = buildings.GetValueOrDefault(label) + 1;
+                    buildings.TryGetValue(label, out int previous);
+                    buildings[label] = previous + 1;
                 }
             }
             var baseList = buildings.Select(p => p.Key + (p.Value == 1 ? "" : " x" + p.Value));
             string b = string.Join(", ", baseList);
-            return new(sky, b.Length == 0 ? "-" : b.Length > 92 ? b[..92] + "..." : b, progress);
+            return new(sky, b.Length == 0 ? "-" : b.Length > 92 ? Plain(b, 92) + "..." : b, progress);
         }
         catch { return null; }
     }
     static MethodInfo? Method(Type type, string name, int count, bool isStatic = false) =>
         type.GetMethods(Flags).FirstOrDefault(m => m.Name == name && m.IsStatic == isStatic && !m.IsGenericMethod && m.GetParameters().Length == count);
-    bool ModelOk(object model, int item)
+    bool ModelOk(object model, int item, string? extra)
     {
-        if (Text(model, "CardType") != Materials.Type(item) || Materials.Index(Text(model, "UniqueID")) != item)
+        if (!Materials.Valid(item, extra) || Text(model, "CardType") != Materials.Type(item) ||
+            !StringComparer.OrdinalIgnoreCase.Equals(Text(model, "UniqueID"), Materials.Key(item, extra)))
             return false;
+        if (extra != null)
+        {
+            // Never flatten special equipment, consumable state, hidden drops or effects
+            // into a counter. Every required capability has to be present on both builds.
+            if (Get(model, "CanPile") is not true)
+                return false;
+            foreach (var field in new[] { "CannotBeTrashed", "IsTravellingCard", "IsWeapon", "IsArmor", "IsAmmo",
+                "IsCover", "HasPassiveEffects", "HasRemoteEffects", "CanCook" })
+                if (Get(model, field) is not false)
+                    return false;
+        }
         foreach (var key in new[] { "UniqueOnBoard", "HasInventory", "IsEquipment", "CanContainLiquid", "IsTravelCard", "HasOnDestroyDrops" })
             if (Get(model, key) is not false)
                 return false;
@@ -86,67 +99,52 @@ public sealed partial class Game
            Get(card, "CurrentContainer") != null || Get(card, "ContainedLiquid") != null ||
            !string.IsNullOrEmpty(Text(card, "CustomName")))
             return false;
-        return Text(Get(card, "CurrentSlotInfo"), "SlotType") == Materials.Type(item);
+        return (item != Materials.Additional || Get(card, "HasExternalPassiveEffects") is false) &&
+            Text(Get(card, "CurrentSlotInfo"), "SlotType") == Materials.Type(item);
     }
-    List<(object Card, int Item, int Index)> Scan()
+    List<(object Card, int Item, int Index, string? Extra)> Scan(bool additional = false)
     {
         if (!Ready())
             throw new Refused("Wait for idle game");
-        var list = new List<(object, int, int)>();
-        var models = new Dictionary<int, bool>();
+        var list = new List<(object, int, int, string?)>();
+        var models = new Dictionary<object, bool>();
         foreach (var card in Elements(Need(gm!, "AllCards"), 12000))
         {
             var model = Get(card, "CardModel");
-            if (model == null || Text(model, "CardType") is not ("Item" or "Base"))
+            if (model == null || Text(model, "CardType") is not ("Item" or "Location"))
                 continue;
-            int item = Materials.Index(Text(model, "UniqueID"));
-            if (item < 0 || !Ground(card, item))
+            string id = Text(model, "UniqueID").ToLowerInvariant();
+            int item = Materials.Index(id);
+            if (Text(model, "CardType") != Materials.Type(item)) continue;
+            string? extra = item == Materials.Additional ? id : null;
+            if (additional != (extra != null) || !Materials.Valid(item, extra) || !Ground(card, item))
                 continue;
-            if (!models.TryGetValue(item, out bool ok))
-                models[item] = ok = ModelOk(model, item);
+            if (!models.TryGetValue(model, out bool ok))
+                models[model] = ok = ModelOk(model, item, extra) && (extra == null || Model(item, extra) != null);
             if (ok)
-                list.Add((card, item, Int(card, "CardCreationIndex")));
+                list.Add((card, item, Int(card, "CardCreationIndex"), extra));
         }
         return list;
     }
-    public Bundle[] Inventory() => Scan().GroupBy(c => c.Item).OrderBy(g => g.Key)
-        .Select(g => new Bundle(g.Key, g.Count(), g.First().Index)).ToArray();
-    object? Model(int item)
+    public Bundle[] Inventory(bool additional = false) => Scan(additional).GroupBy(c => (c.Item, c.Extra))
+        .OrderBy(g => g.Key.Item).ThenBy(g => g.Key.Extra, StringComparer.Ordinal)
+        .Select(g => new Bundle(g.Key.Item, g.Count(), g.First().Index, g.Key.Extra)).ToArray();
+    object? Model(int item, string? extra = null)
     {
-        var script = Find("UniqueIDScriptable");
-        var card = Find("CardData");
-        if (script == null || card == null)
-            return null;
-        foreach (var fn in script.GetMethods(Flags).Where(f => f.Name == "GetFromID" && f.IsStatic && f.GetParameters().Length == 1)
-            .OrderByDescending(f => f.IsGenericMethodDefinition))
-        {
-            try
-            {
-                var call = fn.IsGenericMethodDefinition ? fn.MakeGenericMethod(card) : fn;
-                var obj = call.Invoke(null, new object[] { Materials.Id(item) });
-                // Some IL2CPP builds expose only a base wrapper from the non-generic
-                // overload. Let the interop runtime verify its actual type before use.
-                if (obj != null && !card.IsInstanceOfType(obj))
-                {
-                    var cast = obj.GetType().GetMethods(Flags).FirstOrDefault(m => m.Name == "TryCast" && !m.IsStatic &&
-                        m.IsGenericMethodDefinition && m.GetGenericArguments().Length == 1 && m.GetParameters().Length == 0);
-                    obj = cast?.MakeGenericMethod(card).Invoke(obj, null);
-                }
-                if (obj != null && card.IsInstanceOfType(obj) && ModelOk(obj, item))
-                    return obj;
-            }
-            catch { }
-        }
-        return null;
+        if (!Materials.Valid(item, extra)) return null;
+        var model = ResolveObject("CardData", Materials.Key(item, extra));
+        return model != null && ModelOk(model, item, extra) ? model : null;
     }
     MethodInfo? Remove() => Method(gm!.GetType(), "RemoveCard", 5);
     MethodInfo? Give() => Method(gm!.GetType(), "GiveCard", 2, true);
     MethodInfo? Coroutine(MethodInfo remove) => gm!.GetType().GetMethods(Flags)
         .FirstOrDefault(m => m.Name == "StartCoroutine" && !m.IsStatic && m.GetParameters().Length == 1 &&
             m.GetParameters()[0].ParameterType.IsAssignableFrom(remove.ReturnType));
-    public Bundle Inspect(int item, Direction dir)
+    public Bundle Inspect(int item, Direction dir, string? extra = null)
     {
-        var entries = Scan().Where(a => a.Item == item).ToArray();
+        if (!Materials.Valid(item, extra))
+            throw new Refused("Unverified item model");
+        var entries = Scan(extra != null).Where(a => a.Item == item && a.Extra == extra).ToArray();
         if (dir == Direction.Store)
         {
             if (entries.Length == 0)
@@ -157,13 +155,13 @@ public sealed partial class Game
         }
         else
         {
-            if (Give() == null || Model(item) == null)
+            if (Give() == null || Model(item, extra) == null)
                 throw new Refused("Unverified item model");
             if (Materials.Facility(item) && Elements(Need(gm!, "AllCards"), 12000).Any(c => !Flag(c, "Destroyed") && !Flag(c, "InBackground")
                 && Materials.Index(Text(Get(c, "CardModel"), "UniqueID")) == item))
                 throw new Refused("Facility already here");
         }
-        return new(item, entries.Length, entries.Length == 0 ? -1 : entries[0].Index);
+        return new(item, entries.Length, entries.Length == 0 ? -1 : entries[0].Index, extra);
     }
     // Called exactly once after the local player confirms and a persistent reservation is acknowledged.
     public void Execute(Bundle before, Direction direction)
@@ -172,11 +170,11 @@ public sealed partial class Game
             throw new Refused("Game busy");
         if (direction == Direction.Take)
         {
-            var item = Model(before.Item) ?? throw new Refused("Model unavailable");
+            var item = Model(before.Item, before.Extra) ?? throw new Refused("Model unavailable");
             Give()!.Invoke(null, new object[] { item, true });
             return;
         }
-        var physical = Scan().Single(c => c.Item == before.Item && c.Index == before.Index);
+        var physical = Scan(before.Extra != null).Single(c => c.Item == before.Item && c.Extra == before.Extra && c.Index == before.Index);
         var remove = Remove()!;
         var kind = remove.GetParameters()[3].ParameterType;
         if (!kind.IsEnum || !Enum.IsDefined(kind, "Standard"))
@@ -188,7 +186,7 @@ public sealed partial class Game
     }
     public bool Observed(Bundle before, Direction dir)
     {
-        var now = Scan().Where(a => a.Item == before.Item).ToArray();
+        var now = Scan(before.Extra != null).Where(a => a.Item == before.Item && a.Extra == before.Extra).ToArray();
         return dir == Direction.Store ?
           now.Length == before.Count - 1 && now.All(c => c.Index != before.Index) : now.Length == before.Count + 1;
     }

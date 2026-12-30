@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Mod/*.cs" Exclude="../../Mod/Net8.cs" />
+    <Reference Include="BepInEx" HintPath="$(DesktopRefs)api/BepInEx.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(DesktopRefs)UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(DesktopRefs)UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(DesktopRefs)UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(DesktopRefs)UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(DesktopRefs)UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(DesktopRefs)Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="BouncyCastle.Cryptography" HintPath="$(DesktopRefs)BouncyCastle.Cryptography.dll" />
+  </ItemGroup>
+</Project>

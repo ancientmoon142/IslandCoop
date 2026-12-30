@@ -30,7 +30,18 @@ REQUIRED = {
     "Test/LeaveGuard.cs", "Test/GameFlow.cs", "Test/RandomTimeline.cs", "tools/test_flow.py", "tools/test_distribution.py",
     "tools/check.sh", "tools/release.sh", "tools/pack.py", "tools/verify_release.py",
     "run.sh", "test-mobile.sh", "test-deploy.sh", "test-four.sh", "prepare.sh", "deploy.sh",
-    "快速开始.txt", "使用说明.txt",
+    "快速开始.txt", "使用说明.txt", "Mod/Net8.cs", "Mod/Compat.cs",
+    "Desktop/Plugin/IslandCoop.Desktop.csproj", "Desktop/Plugin/DesktopPlugin.cs",
+    "Desktop/Tests/Tests.csproj", "Desktop/prepare.py", "Desktop/team.py", "Desktop/build.py",
+    "Desktop/pack.py", "Desktop/README.txt", "docs/DESKTOP.md", "Desktop/Start.txt",
+    "Desktop/installers.py", "Desktop/Setup/Linux.sh", "Desktop/Setup/Setup.cs", "Desktop/Setup/Wizard.cs",
+    "Phone/src/Export.java", "Phone/Framework.txt", "Phone/Inter-License.txt", "Phone/full.py",
+    "Mod/Captions.cs", "Mod/Survivors.cs", "Mod/Handbook.cs", "Mod/Registry.cs", "Mod/Library.cs",
+    "Mod/Goals.cs", "Mod/TeamPanel.cs", "Mod/FieldNotes.cs", "Mod/MoreSupplies.cs", "Mod/PerkPlan.cs",
+    "Test/Content.cs", "Test/Goals.cs", "Test/FieldNotes.cs", "Test/MoreSupplies.cs", "Test/PerkPlan.cs",
+    "docs/CONTENT.md", "docs/RELEASE-NOTES.md",
+    "Test/Catalogue.cs", "Test/CatalogueChecks.cs", "Desktop/Tests/Schema.cs",
+    "tools/check_content.py", "tools/game_catalogue.py",
 }
 
 
@@ -41,7 +52,9 @@ def require(condition, message):
 
 def files_in(root):
     if (root / ".git").exists():
-        output = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+        # Review new, non-ignored sources before commit as well. --release
+        # still rejects a checkout with any untracked or modified files.
+        output = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=root)
         return {path.decode("utf-8") for path in output.split(b"\0") if path}
     result = set()
     for parent, dirs, files in os.walk(root):
@@ -61,7 +74,7 @@ def audit_path(name, content):
             not path.name.startswith(("order-", "camp-")), f"Player data in archive: {name}")
     require(len(content) < 768 * 1024 and b"\x00" not in content, f"Large or binary source: {name}")
     text = content.decode("utf-8")
-    require(not any(chr(c) in text for c in (0x2022, 0x00B7)), f"Unexpected dot separator in {name}")
+    require(not any(chr(c) in text for c in (0x2022, 0x00B7, 0x3002)), f"Unexpected dot separator in {name}")
     require(text.endswith("\n"), f"Missing final newline: {name}")
     require(not re.search(r"-----BEGIN [A-Z ]*PRIVATE KEY-----", text), f"Key material in {name}")
     if path.suffix in {".cs", ".java", ".sh", ".py"}:
@@ -98,7 +111,8 @@ def main():
     require(license_digest == "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
             "Expected the unmodified GPL v3 license")
     for name in ("Mod/Plugin.cs", "loader/Loader/Loader.cs", "Phone/src/Install.java", "README.md",
-                 "README.en.md", "CHANGELOG.md", "使用说明.txt", "快速开始.txt"):
+                 "README.en.md", "CHANGELOG.md", "使用说明.txt", "快速开始.txt",
+                 "Desktop/Plugin/DesktopPlugin.cs", "Desktop/README.txt", "Desktop/Start.txt", "docs/DESKTOP.md", "docs/RELEASE-NOTES.md"):
         require(VERSION in (ROOT / name).read_text(), f"Release version missing in {name}")
     manifest = ET.parse(ROOT / "Phone/AndroidManifest.xml").getroot()
     android = "{http://schemas.android.com/apk/res/android}"
@@ -112,7 +126,7 @@ def main():
     if "-" not in VERSION:
         require(all(acceptance.get(key) is True for key in (
             "android10_game", "four_physical_devices", "native_saves", "system_picker",
-            "reconnect_and_recovery", "backup_and_rollback")), "Stable acceptance incomplete")
+            "reconnect_and_recovery", "backup_and_rollback", "windows_game", "proton_game", "mixed_devices")), "Stable acceptance incomplete")
         require(acceptance.get("evidence") in names, "Missing reviewed live test report")
     if "--release" in sys.argv:
         require((ROOT / ".git").exists(), "Release from a committed checkout")

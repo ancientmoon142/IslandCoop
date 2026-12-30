@@ -40,7 +40,7 @@ public sealed class Schedule
         var others = Rows.Where(r => r.Member.Online && r.Member.Slot != board.Slot &&
             (match == null || r.Member.Slot == match));
         long end = others.Select(r => spentOnly ? r.Member.At : r.Finish).DefaultIfEmpty(start).Max();
-        return (int)Math.Clamp(end - start, 0L, (long)sample.Daily * sample.Scale);
+        return (int)Compat.Clamp(end - start, 0L, (long)sample.Daily * sample.Scale);
     }
 }
 
@@ -74,16 +74,16 @@ public sealed partial class Overlay
     {
         if (Tap(T("Job  ", "工种  ") + TaskName(state.Job), 7, 0, 3))
         {
-            state.Plan((Job)(((int)state.Job + 1) % 7), 0);
+            state.Plan((Job)(((int)state.Job + 1) % WorkNames.Length), 0);
             return;
         }
         string one = Minutes(state.Current?.Scale ?? 1);
-        if (Tap("- " + one, 7, 1, 3))
+        if (Tap(T("Less ", "减少 ") + one, 7, 1, 3))
         {
             state.Plan(state.Job, -1);
             return;
         }
-        if (Tap("+ " + one, 7, 2, 3))
+        if (Tap(T("Add ", "增加 ") + one, 7, 2, 3))
             state.Plan(state.Job, 1);
     }
 
@@ -95,7 +95,7 @@ public sealed partial class Overlay
             lastSchedule = board;
         }
         var table = schedule!;
-        if (Tap(T("Work schedule   /   Back", "分工时间表   /   返回队伍"), 2))
+        if (Tap(T("Work schedule   Back", "分工时间表   返回队伍"), 2))
         {
             planning = false;
             return;
@@ -106,7 +106,7 @@ public sealed partial class Overlay
             var m = line.Member;
             string who = m.Slot == board.Slot ? T("You", "我") : Short(m.Who, 8);
             string work = m.Action != null ? Short(m.Action.Title, 9) : TaskName(m.Job);
-            string label = "#" + m.Slot + " " + who + "   ";
+            string label = Seat(m.Slot) + " " + who + "   ";
             if (m.Online)
             {
                 label += work + " " + Minutes(m.Left) + T("  End ", "  至 ") + Minutes(line.Finish)
@@ -136,6 +136,6 @@ public sealed partial class Overlay
             state.FitPlan();
             return;
         }
-        Tap(T("Tap a teammate to match their finish time", "点队友可对齐结束时间，不会自动耗时"), 9);
+        Tap(T("Tap a teammate to match their finish time", "点队友可对齐结束时间 不会自动耗时"), 9);
     }
 }
