@@ -16,6 +16,14 @@ IslandCoop 是非官方项目 项目原创程序由 IslandCoop contributors 以 
 
 在助手中点导出两个项目的源码和许可 即可得到两份对应源码 GPLv3 文本 Inter 字体许可及校验清单 文件也可以从 APK 内 `assets/Sources.zip` 解包 详见 [原版安装器说明](Phone/Framework.txt) 和 [Inter 字体许可](Phone/Inter-License.txt)
 
+## 安卓 403 修复工具
+
+[独立修复工具](Phone/Offline/README.md) 是上述 GPLv3 安装器的非官方修改版 使用独立应用标识和签名 修改下载流程 存储兼容性 游戏筛选和备份提示 保留上游补丁引擎 对应源码和构建脚本随修复发布版提供 也可从修复整合助手导出
+
+修复版附带未修改的 LemonLoader 0.6.5.1 框架数据 安装器内的 `assets/IslandOffline` 保留框架许可和声明 其中 dotnet 目录保留运行库和第三方许可 公开安装包不包含 Unity 运行库 玩家从 [上游依赖发布页](https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/tag/2019.4.38) 单独取得相应文件 请留意 [上游说明](https://github.com/LavaGang/MelonLoader.UnityDependencies/blob/main/README.md) 和 [Unity 条款](https://unity.com/legal/editor-terms-of-service/software)
+
+[Mono Cecil 0.11.5](https://www.nuget.org/packages/Mono.Cecil/0.11.5) 作为本地构建工具使用 修复工具不附带此构建依赖
+
 ## 电脑版随包组件
 
 两个电脑版包均包含 [Bouncy Castle C# 2.7.0](https://www.nuget.org/packages/BouncyCastle.Cryptography/2.7.0) 由 The Legion of the Bouncy Castle Inc. 以 MIT 许可提供 完整许可从 NuGet 原包复制到 `IslandCoop-docs/Licenses/BouncyCastle.md` 桌面插件使用游戏提供的 Unity Mono UnityEngine 和 Newtonsoft.Json 安装包不提供这些运行库

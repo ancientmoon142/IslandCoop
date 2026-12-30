@@ -26,8 +26,20 @@ public final class OnDevice {
             new Install(null, a, b, ha, hb);
             String sourceHash = (String) hashes.getDeclaredField("SOURCES").get(null);
             if (!sourceHash.isEmpty()) {
-                for (String name : new String[] {Export.INSTALLER, Export.SOURCES}) {
-                    String expected = name.equals(Export.INSTALLER) ? Export.SHA : sourceHash;
+                String fix = "";
+                boolean supportsFix = false;
+                try {
+                    fix = (String) hashes.getDeclaredField("FIX_SHA").get(null);
+                    supportsFix = true;
+                } catch (NoSuchFieldException legacy) {
+                    // Original RC build contained only the unmodified installer.
+                }
+                String installer = fix.isEmpty() ? Export.INSTALLER : Export.FIX;
+                if (supportsFix && (!Export.installerName(fix).equals(installer) ||
+                        !Export.installerHash(fix).equals(fix.isEmpty() ? Export.SHA : fix)))
+                    throw new AssertionError("Incorrect installer selection");
+                for (String name : new String[] {installer, Export.SOURCES}) {
+                    String expected = name.equals(Export.SOURCES) ? sourceHash : fix.isEmpty() ? Export.SHA : fix;
                     File target = new File(new File(argv[0]).getParentFile(), name);
                     try (java.io.InputStream from = apk.getInputStream(apk.getEntry("assets/" + name));
                             java.io.OutputStream to = new java.io.FileOutputStream(target)) {

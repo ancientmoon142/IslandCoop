@@ -6,8 +6,9 @@ cd "$(dirname "$0")/.."
 version=$(cat VERSION)
 case "${1:-}" in
     --full) output="IslandCoop-$version-android-full.apk" ;;
+    --fix) output="IslandCoop-Android-403-test1.apk" ;;
     "") output="IslandCoop-$version-android.apk" ;;
-    *) echo "Usage  bash Phone/build.sh [--full]" >&2; exit 2 ;;
+    *) echo "Usage  bash Phone/build.sh [--full or --fix]" >&2; exit 2 ;;
 esac
 tools=${PHONE_TOOLS:-"$PWD/phone-tools"}
 java_bin=${JAVA_BIN:-"$tools/unpacked/usr/lib/jvm/java-21-openjdk-arm64/bin/java"}
@@ -23,7 +24,12 @@ mkdir -p "$tmp"/{classes,dex,assets} "$p"
 cp Build/{CSTIModLoader,IslandCoop}.dll "$tmp/assets/"
 cp LICENSE "$tmp/assets/LICENSE.txt"
 sources=""
-if [ "${1:-}" = --full ]; then
+fix_sha=""
+if [ "${1:-}" = --fix ]; then
+    python3 Phone/Offline/bundle.py --write "$tmp/assets"
+    fix_sha=$(sha256sum "$tmp/assets/IslandCoop-Framework-Fix-test1.apk" | cut -d' ' -f1)
+    sources=$(sha256sum "$tmp/assets/Sources.zip" | cut -d' ' -f1)
+elif [ "${1:-}" = --full ]; then
     python3 Phone/full.py --write "$tmp/assets"
     sources=$(sha256sum "$tmp/assets/Sources.zip" | cut -d' ' -f1)
 fi
@@ -31,6 +37,7 @@ cat > "$tmp/Hashes.java" <<JAVA
 package local.island.coop;
 final class Hashes {
   static final String SOURCES="$sources";
+  static final String FIX_SHA="$fix_sha";
   static final String LOADER="$(sha256sum Build/CSTIModLoader.dll|cut -d' ' -f1)";
   static final String MOD="$(sha256sum Build/IslandCoop.dll|cut -d' ' -f1)";
 }
@@ -84,6 +91,8 @@ grep -Fq "versionName='$version'" "$tmp/manifest"
 for name in CSTIModLoader IslandCoop; do unzip -p "$tmp/Coop.apk" "assets/$name.dll" | cmp - "Build/$name.dll"; done
 if [ "${1:-}" = --full ]; then
     python3 Phone/full.py --check "$tmp/Coop.apk"
+elif [ "${1:-}" = --fix ]; then
+    python3 Phone/Offline/bundle.py --check "$tmp/Coop.apk"
 fi
 cp "$tmp/Coop.apk" "$p/$output"
 sha256sum "$p/$output"

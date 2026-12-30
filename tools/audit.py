@@ -36,6 +36,12 @@ REQUIRED = {
     "Desktop/pack.py", "Desktop/README.txt", "docs/DESKTOP.md", "Desktop/Start.txt",
     "Desktop/installers.py", "Desktop/Setup/Linux.sh", "Desktop/Setup/Setup.cs", "Desktop/Setup/Wizard.cs",
     "Phone/src/Export.java", "Phone/Framework.txt", "Phone/Inter-License.txt", "Phone/full.py",
+    *{"Phone/Offline/" + path for path in (
+        "ApkBindings.java", "Assets.cs", "Builder.cs", "Direct.cs", "Fixture.cs", "Storage.cs",
+        "TestRuntime.cs", "Tests.cs", "DIRECT.txt", "NOTICE.txt", "README.md", "bundle.py",
+        "compile.sh", "package.py", "prepare.sh", "sign.sh", "test-art.sh", "test.sh", "unpack.py",
+        "release.py", "RELEASE.md", "START.txt"
+    )},
     "Mod/Captions.cs", "Mod/Survivors.cs", "Mod/Handbook.cs", "Mod/Registry.cs", "Mod/Library.cs",
     "Mod/Goals.cs", "Mod/TeamPanel.cs", "Mod/FieldNotes.cs", "Mod/MoreSupplies.cs", "Mod/PerkPlan.cs",
     "Test/Content.cs", "Test/Goals.cs", "Test/FieldNotes.cs", "Test/MoreSupplies.cs", "Test/PerkPlan.cs",

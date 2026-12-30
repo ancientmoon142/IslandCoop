@@ -1,0 +1,43 @@
+岛屿联机框架助手  非官方测试版
+2026年12月30日
+
+本包仅供 Android ARM64 卡牌生存 热带岛屿使用
+测试目标是 v1.05ac 和 Unity 2019.4.38f1
+不包含游戏  不会自动操作游戏
+请先选准备并校验依赖  该按钮不会改动游戏
+首次需要从上游下载约 23 MB 的 Unity 依赖
+也可以把发布页链接的原文件放入 Download 保留原名
+确认能恢复完整存档和 OBB 备份前请勿点 Patch
+手机端 Patch 会重装游戏并清除游戏数据
+还原原版应用不会还原存档
+游戏首次启动仍可能需要其他依赖
+框架包和警告列表已内置  不用查询 GitHub 版本接口
+
+Unofficial Android installer derivative by IslandCoop contributors
+No endorsement by the game developer or framework projects
+The installer is distributed under GPL version 3 without warranty
+The original application is from LemonLoader Installer
+https://github.com/LemonLoader/MelonLoaderInstaller/tree/39cddc6e6d4c736d5210f1e7ea15c89d09963c5f
+See Installer-GPL.txt for the complete license and Inter.txt for the font
+Changes include private staging  bundled loader data and package warnings
+target filtering  compatibility checks  confirmation and local verification
+The Android 10 storage changes from our earlier test build are retained
+The application ID  label and signing identity have changed
+The upstream patch engine is unchanged
+
+LemonLoader runtime 0.6.5.1
+https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1
+See Loader-LICENSE.txt and Loader-NOTICE.txt
+The redistributed archive is unmodified and includes the dotnet license
+and third party notices in its dotnet directory
+
+Unity library is not included
+The separate file is obtained on request directly from the upstream release
+or imported from Download after verification against a fixed SHA256 digest
+https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/tag/2019.4.38
+Unity software terms apply to the runtime
+https://unity.com/legal/editor-terms-of-service/software
+Unity and all third party materials remain the property of their owners
+
+Corresponding source and build instructions
+https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test1

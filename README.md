@@ -14,7 +14,9 @@
 | --- | --- | --- |
 | 给全队准备 | [整队合集 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-team.zip) | 解压后先看 START.txt 电脑用 PC 目录 手机用 Android 里的 APK |
 | 只用电脑 | [电脑整合包 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-win-linux.zip) | 自带安装程序 BepInEx 5 x64 和插件 |
-| 只用手机 | [安卓整合助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android-full.apk) | 含模组和可导出的原版 LemonLoader 安装工具 |
+| 手机新安装或遇到 403 | [安卓 403 修复整合助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test1/IslandCoop-Android-403-test1.apk) | 含联机模组和非官方框架修复工具 首次另取约 23 MB 的 Unity 依赖 |
+| 已有助手遇到 403 | [单独框架修复工具 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test1/IslandCoop-Framework-Fix-test1.apk) | 安装后在 Apps 选游戏 点准备并校验依赖 |
+| 需要原版框架安装器 | [安卓整合助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android-full.apk) | 含模组和可导出的原版 LemonLoader 安装工具 |
 | 电脑已有兼容框架 | [仅电脑插件 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-plugin-only.zip) | 复制插件并保留已有框架 |
 | 手机已有框架 | [安卓轻量助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android.apk) | 检查目录后安装模组 |
 
@@ -54,12 +56,14 @@ WINEDLLOVERRIDES="winhttp.dll=n,b" %command%
 
 > [框架官方安装说明](https://github.com/LemonLoader/MelonLoader/wiki/Installation)
 
-1. Android 10 起 ARM64 目标游戏 v1.05ac 框架 LemonLoader 0.6.5.1
-2. 打开岛屿联机助手 首次安装点 **导出官方框架安装包** 从文件管理器打开导出的 APK 并按说明联网配置框架 已装匹配框架时跳过这一步
+**原版安装器遇到 403 rate limit exceeded**  这是查询发布版本时的限流  发生在重装游戏之前  关闭该安装器  已有联机助手时只下载上面的单独修复工具  不用再导出旧的官方工具
+
+1. Android 10 起 ARM64 目标游戏 v1.05ac 框架 LemonLoader 0.6.5.1  已装匹配框架的玩家从第三步开始
+2. 新安装可在修复整合助手点 **导出框架修复工具**  用文件管理器安装导出的 APK  打开 **岛屿联机框架助手**  在 Apps 选卡牌生存  点 **准备并校验依赖**  校验不会改游戏  确认备份可恢复后再决定是否执行 Patch
 3. 进入主菜单后完全退出游戏 回助手选 **选择目录并检查** 选择内部存储中的 `MelonLoader` 目录 点 **安装联机模组**
 4. 游戏内打开 **Mods** 选择 **IslandCoop** 与助手逐组核对完整校验值 确认可信后点 **Load once** 五秒内再点 **Run trusted DLL** 每次重启都需确认
 
-[手机速查](快速开始.txt)　[手动安装和交接恢复](使用说明.txt)
+[修复版详情和手动导入 Unity 依赖](Phone/Offline/README.md)　[修复版发布页](https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test1)　[手机速查](快速开始.txt)　[手动安装和交接恢复](使用说明.txt)
 
 ## 开局和组队
 

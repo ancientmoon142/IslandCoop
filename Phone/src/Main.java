@@ -90,7 +90,7 @@ public final class Main extends Activity {
         root.setPadding(px(18), px(6), px(18), px(32));
         screen.addView(root);
         LinearLayout hero = card(root, 0xff073d3a);
-        label(hero, "ISLAND COOP    " + Install.VERSION + "   候选版", 13, 0xffa5e8bd, true, 0);
+        label(hero, "ISLAND COOP    " + Install.VERSION + (Hashes.FIX_SHA.isEmpty() ? "   候选版" : "   403 修复版"), 13, 0xffa5e8bd, true, 0);
         label(hero, "岛屿联机助手", 29, Color.WHITE, true, 6);
         label(hero, "卡牌生存 热带岛屿  v1.05ac\n每台手机安装一次 最多 4 人同玩 ", 15, 0xffd2e7df, false,
                 7);
@@ -100,10 +100,16 @@ public final class Main extends Activity {
             label(first, "已装好 LemonLoader 的玩家直接选择目录\n"
                     + "首次使用请先确认存档和资源包能够恢复\n"
                     + "手机执行 Patch 会清除游戏数据", 15, 0xff753d12, true, 8);
-            label(first, "导出后用文件管理器安装官方框架工具\n"
+            label(first, !Hashes.FIX_SHA.isEmpty()
+                    ? "导出后用文件管理器安装岛屿联机框架助手\n"
+                    + "在 Apps 选卡牌生存  先点准备并校验依赖\n"
+                    + "首次可能需要下载约 23 MB  校验不会修改游戏\n"
+                    + "完成框架安装后进游戏主菜单  退出再回到这里"
+                    : "导出后用文件管理器安装官方框架工具\n"
                     + "打开工具选中游戏并按提示配置  需要联网\n"
                     + "游戏进入主菜单后完全退出  再回到这里", 15, MUTED, false, 8);
-            action(first, "导出官方框架安装包", TEAL, Color.WHITE).setOnClickListener(exportButton(SAVE_INSTALLER));
+            action(first, Hashes.FIX_SHA.isEmpty() ? "导出官方框架安装包" : "导出框架修复工具", TEAL, Color.WHITE)
+                    .setOnClickListener(exportButton(SAVE_INSTALLER));
         }
         LinearLayout main = card(root, Color.WHITE);
         status = label(main, "01    选择游戏的模组目录", 14, TEAL, true, 0);
@@ -186,6 +192,9 @@ public final class Main extends Activity {
                     + ("本项目原创程序采用 "
                             + "GPL-3.0-only 按现状提供 不作担保 可依许可复制 修改和再分发 \n\n")
                     + (Hashes.SOURCES.isEmpty() ? "请随安装包一起提供源码和构建脚本"
+                        : !Hashes.FIX_SHA.isEmpty()
+                        ? "可在助手底部导出模组和修复工具的源码及许可\n"
+                        + "框架助手是非官方修改版  内含原版 LemonLoader 框架包  不含游戏和 Unity 库"
                         : "可在助手底部导出联机模组及官方框架安装工具的源码和许可\n"
                         + "随附的 LemonLoader 安装工具来自官方 0.6.5.1 发行版  由原作者独立提供")
                     + "\n\n";
@@ -216,7 +225,7 @@ public final class Main extends Activity {
         request.addCategory(Intent.CATEGORY_OPENABLE);
         request.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
         request.setType(installer ? "application/vnd.android.package-archive" : "application/zip");
-        request.putExtra(Intent.EXTRA_TITLE, installer ? "LemonLoaderInstaller.apk" : "IslandCoopSources.zip");
+        request.putExtra(Intent.EXTRA_TITLE, installer ? Export.installerName(Hashes.FIX_SHA) : "IslandCoopSources.zip");
         try {
             startActivityForResult(request, code);
         } catch (Exception e) {
@@ -236,8 +245,8 @@ public final class Main extends Activity {
             return;
         }
         boolean installer = code == SAVE_INSTALLER;
-        String asset = installer ? Export.INSTALLER : Export.SOURCES;
-        String sum = installer ? Export.SHA : Hashes.SOURCES;
+        String asset = installer ? Export.installerName(Hashes.FIX_SHA) : Export.SOURCES;
+        String sum = installer ? Export.installerHash(Hashes.FIX_SHA) : Hashes.SOURCES;
         busy = true;
         choose.setEnabled(false);
         install.setEnabled(false);
@@ -274,6 +283,11 @@ public final class Main extends Activity {
                         status.setText(previous);
                         if (!ok)
                             inform("导出没有通过校验", "请勿使用未完成的文件  换一个新的本地文件名重试");
+                        else if (installer && !Hashes.FIX_SHA.isEmpty())
+                            inform("框架修复工具已导出", "用文件管理器安装刚才保存的 APK\n"
+                                    + "打开岛屿联机框架助手  选卡牌生存\n"
+                                    + "先点准备并校验依赖  这一步不改游戏\n"
+                                    + "Patch 会清除游戏数据  请先确认存档和 OBB 备份可以恢复");
                         else if (installer)
                             inform("官方框架安装包已导出", "在文件管理器中打开刚保存的安装包\n"
                                     + "先备份存档和资源包  确认可恢复后再操作\n"

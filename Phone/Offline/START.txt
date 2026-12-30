@@ -1,0 +1,40 @@
+岛屿联机    安卓 403 修复测试版 1
+
+重要    Patch 和还原原版应用都会重装游戏并清除应用数据
+没有可以恢复的存档和 OBB 备份时请勿执行
+已经正常使用 LemonLoader 0.6.5.1 的玩家直接看第二步
+
+一    框架修复工具
+关闭旧的 MelonLoader Installer    保留现有游戏和备份
+安装 IslandCoop-Framework-Fix-test1.apk
+打开岛屿联机框架助手    在 Apps 选卡牌生存
+点准备并校验依赖    等待校验通过    测试到此即可停止
+这一步只准备文件    不会修改游戏    也不会备份游戏
+
+框架已内置    第一次需要单独取得约 23 MB 的 Unity 依赖
+如果网络受限可从其他设备下载后传到手机
+把 libunity.so.arm64-v8a 保留原名放入内部存储的 Download 文件夹
+回到框架助手再点准备并校验依赖
+https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/2019.4.38/libunity.so.arm64-v8a
+
+确认能恢复备份并接受重装后才继续 Patch
+还原原版应用不能还原存档
+https://github.com/LemonLoader/MelonLoader/wiki/Installation
+
+二    岛屿联机助手
+框架配置完毕后把游戏运行到主菜单再完全退出
+已安装同版本联机助手时可直接打开    不必再装轻量版
+新玩家安装 IslandCoop-0.6.0-rc.1-android.apk
+点选择目录并检查    选择内部存储中的 MelonLoader 文件夹
+检查通过后点安装联机模组
+
+三    开始游戏
+在 Mods 选 IslandCoop    与助手逐组核对全部校验值
+确认一致且可信后点 Load once    五秒内再点 Run trusted DLL
+每次启动都需要确认    进入游戏点 Coop 再点中文切换语言
+
+只适用于 Android ARM64 卡牌生存 热带岛屿 v1.05ac
+本包不包含游戏和 Unity 库    用户自行安装原版游戏
+来源与详细说明
+https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test1
+源码和许可请查看 Sources 与 LICENSE

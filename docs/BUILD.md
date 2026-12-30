@@ -84,6 +84,12 @@ bash Phone/build.sh --full
 
 构建器按固定摘要检查安装器 从 [上游提交](https://github.com/LemonLoader/MelonLoaderInstaller/tree/39cddc6e6d4c736d5210f1e7ea15c89d09963c5f) 获取对应源码 核对内容后将原 APK 两份源码和许可证写入完整版助手 可以通过 `CSTI_INSTALLER_SOURCE` 复用已有 Git 仓库
 
+## 安卓 403 修复版
+
+[框架安装器和整合助手的构建与验证](../Phone/Offline/README.md)
+
+修复整合助手使用 `bash Phone/build.sh --fix` 单独构建  需要先完成公开框架安装器的签名和校验  保留原有轻量版和完整版的构建入口
+
 ## ARM64 Termux 全量测试
 
 若使用 proot 确保 HOME PREFIX TMPDIR 和 PATH 指向可用的 Termux 环境 手机测试使用 `$PREFIX/lib/dotnet/dotnet` 和系统 dalvikvm 所有依赖就绪后可一次运行整个手机流程
