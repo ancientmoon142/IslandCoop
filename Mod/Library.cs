@@ -203,13 +203,13 @@ public sealed partial class Overlay
                         Browse(Shelf.Character, (Survivor)i);
                         return;
                     }
-                Tap(T("Choose a preset or create a survivor in New Game.", "在原版新游戏中选择预设或创建角色"), 5);
-                Tap(T("Load a save to inspect its actual perks and start.", "读档后可查看实际特质和开局配置"), 6);
+                Line(T("Choose a preset or create a survivor in New Game.", "在原版新游戏中选择预设或创建角色"), 5);
+                Line(T("Load a save to inspect its actual perks and start.", "读档后可查看实际特质和开局配置"), 6);
                 if (Tap(SectionName(Shelf.Perks), 7, 0, 2))
                     Browse(Shelf.Perks);
                 if (Tap(SectionName(Shelf.Draft) + "  " + state.PerkIds.Count, 7, 1, 2))
                     Browse(Shelf.Draft);
-                Tap(T("Plans are local. Check unlocks and score in New Game.", "方案仅保存在本机 解锁和难度以新游戏为准"), 8);
+                Line(T("Plans are local. Check unlocks and score in New Game.", "方案仅保存在本机 解锁和难度以新游戏为准"), 8);
                 break;
             case Page.List:
                 DrawEntries(state.Book!);
@@ -234,7 +234,7 @@ public sealed partial class Overlay
                         CloseGuide();
                         return;
                     }
-                Tap(T("Planning does not spend time.", "选择工种不会消耗时间"), 8);
+                Line(T("Planning does not spend time.", "选择工种不会消耗时间"), 8);
                 break;
         }
     }
@@ -245,7 +245,7 @@ public sealed partial class Overlay
         {
             if (state.Active)
             {
-                Tap(T("Waiting for save", "等待读档"), 2);
+                Line(T("Waiting for save", "等待读档"), 2);
                 return;
             }
             if (Tap(SectionName(Shelf.Character), 2, 0, 2))
@@ -258,9 +258,9 @@ public sealed partial class Overlay
                 Browse(Shelf.Cards);
             if (Tap(SectionName(Shelf.Almanac), 4))
                 Browse(Shelf.Almanac);
-            Tap(T("Plan here   Create your survivor in New Game", "先拟定方案 再到原版新游戏创建角色"), 6);
-            Tap(T("If empty open New Game and refresh", "没有条目时请先打开新游戏再刷新"), 7);
-            Tap(T("Load a save to view the other chapters", "读档后可以查看其他章节"), 8);
+            Line(T("Plan here   Create your survivor in New Game", "先拟定方案 再到原版新游戏创建角色"), 6);
+            Line(T("If empty open New Game and refresh", "没有条目时请先打开新游戏再刷新"), 7);
+            Line(T("Load a save to view the other chapters", "读档后可以查看其他章节"), 8);
             return;
         }
         for (int i = 0; i < (int)Shelf.Related; ++i)
@@ -284,14 +284,14 @@ public sealed partial class Overlay
             Browse(Shelf.Draft);
             return;
         }
-        Tap(T("Lists may contain spoilers", "图鉴和特质可能含剧透"), 9, 0, 2);
+        Line(T("Lists may contain spoilers", "图鉴和特质可能含剧透"), 9, 0, 2);
         if (state.Board != null)
         {
             if (Tap(T("My goal", "我的目标") + "   " + (state.Target?.Title ?? ""), 9, 1, 2))
                 OpenGuide(state.Board.Slot);
         }
         else
-            Tap(T("Join to post goals", "联机后可发布目标"), 9, 1, 2);
+            Line(T("Join to post goals", "联机后可发布目标"), 9, 1, 2);
     }
 
     void DrawTypes()
@@ -313,7 +313,7 @@ public sealed partial class Overlay
         }
         if (pages < 2) return;
         if (Tap(T("Prev", "上页"), 9, 0, 3)) typePage = (typePage + pages - 1) % pages;
-        Tap(PageCount(typePage + 1, pages), 9, 1, 3);
+        Line(PageCount(typePage + 1, pages), 9, 1, 3);
         if (Tap(T("Next", "下页"), 9, 2, 3)) typePage = (typePage + 1) % pages;
     }
 
@@ -321,7 +321,7 @@ public sealed partial class Overlay
     {
         if (!current.Done)
         {
-            Tap(T("Reading game data  ", "读取中  ") + current.Checked, 3);
+            Line(T("Reading game data  ", "读取中  ") + current.Checked, 3);
             return;
         }
         if (indexed != current.Entries.Count)
@@ -348,7 +348,7 @@ public sealed partial class Overlay
             return;
         }
 #else
-        Tap(T("Entries ", "条目 ") + current.Entries.Count, 2, 1, 3);
+        Line(T("Entries ", "条目 ") + current.Entries.Count, 2, 1, 3);
 #endif
         if (Tap(T("Refresh", "刷新"), 2, 2, 3))
         {
@@ -376,12 +376,12 @@ public sealed partial class Overlay
             }
         }
         if (matches.Length == 0)
-            Tap(current.Section == Shelf.Draft && filter == null && search.Length == 0 ? T("Copy a preset or add perks to your plan.", "从角色复制特质 或点添加特质") :
+            Line(current.Section == Shelf.Draft && filter == null && search.Length == 0 ? T("Copy a preset or add perks to your plan.", "从角色复制特质 或点添加特质") :
                 current.Preview == Survivor.Custom ? T("Load your custom save to inspect it.", "请载入自建角色的存档") :
                 T("No entries available", "这里暂时没有条目"), 4);
         if (Tap(T("Back 10", "前十页"), 8, 0, 5)) pageNumber = Math.Max(pageNumber - 10, 0);
         if (Tap(T("Prev", "上页"), 8, 1, 5)) pageNumber = (pageNumber + pages - 1) % pages;
-        Tap(PageCount(pageNumber + 1, pages), 8, 2, 5);
+        Line(PageCount(pageNumber + 1, pages), 8, 2, 5);
         if (Tap(T("Next", "下页"), 8, 3, 5)) pageNumber = (pageNumber + 1) % pages;
         if (Tap(T("Next 10", "后十页"), 8, 4, 5)) pageNumber = Math.Min(pageNumber + 10, pages - 1);
         if (!current.Partial && !searching && current.Section is Shelf.Character or Shelf.Draft)
@@ -389,7 +389,7 @@ public sealed partial class Overlay
             DrawPlanBar(current);
             return;
         }
-        Tap(current.Partial ? T("Incomplete   refresh when idle", "读取不完整 等空闲后点刷新") :
+        Line(current.Partial ? T("Incomplete   refresh when idle", "读取不完整 等空闲后点刷新") :
             searching ? T("Type or paste   Enter to finish", "输入或粘贴名称   回车完成") :
             T("Select a row to inspect or post it", "点条目查看详情或发布目标"), 9);
     }

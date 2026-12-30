@@ -14,6 +14,7 @@ public sealed partial class Overlay
 
     internal void ForgetRoom()
     {
+        ResetView();
         if (state.Visible)
             Toggle();
         pin = "";
@@ -23,6 +24,7 @@ public sealed partial class Overlay
 
     internal void Release()
     {
+        ResetView();
         if (font != null)
             UnityEngine.Object.Destroy(font);
         font = null;
@@ -110,11 +112,17 @@ public sealed partial class Overlay
         int sw = Screen.width, sh = Screen.height;
         Bounds = default;
         if (sw < 300 || sh < 240 || !state.Visible && !ShowButton)
+        {
+            ResetView();
             return false;
+        }
         float scale = Compat.Clamp(Math.Min(sw / 1600f, sh / 900f), .82f, 2f);
         step = Math.Min((sh - 20) / 10f, 44 * scale);
         x = y = Math.Min(16 * scale, 10);
         w = state.Visible ? Math.Min(sw - 2 * x, 560 * scale) : 224 * scale;
+        original = bookView.Begin(sw, sh, state.Visible, PageTitle(), w, step);
+        // Native controls consume input using their own GraphicRaycaster.
+        if (original) return true;
         Bounds = new Rect(x - 4, y - 4, (state.Visible ? w : w / 2) + 5,
             (state.Visible ? 10 : 1) * step + 4);
         style ??= new GUIStyle(GUI.skin.button) { richText = false, wordWrap = true };
@@ -144,6 +152,7 @@ public sealed partial class Overlay
         string label = Render(text);
         if (!state.Visible)
             label += "   F8";
+        if (original) return bookView.Put(label, row, col, columns);
         int size = (int)Compat.Clamp(step * .36f, 11, 30);
         style!.fontSize = size;
         while (style.fontSize > 10 && style.CalcHeight(new GUIContent(label), area.width) > area.height)

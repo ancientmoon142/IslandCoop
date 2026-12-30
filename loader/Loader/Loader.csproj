@@ -8,6 +8,8 @@
   <ItemGroup>
     <Reference Include="MelonLoader" HintPath="../../refs/MelonLoader.dll" Private="false" />
     <Compile Include="../TideMenu.cs" />
+    <Compile Include="../../Mod/OriginalUI.cs" />
+    <Compile Include="../../Mod/NativeBook.cs" />
     <Compile Include="../Core.cs" />
 
     <ProjectReference Include="../Probe/Probe.csproj" ReferenceOutputAssembly="false" />

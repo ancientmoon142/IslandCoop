@@ -275,6 +275,47 @@ internal static class Contracts
             Expect(ui.GetType("UnityEngine.UI." + type) != null, type);
         foreach (var property in new[] { "color", "raycastTarget" })
             Expect(ui.GetType("UnityEngine.UI.Graphic").Properties.Any(p => p.Name == property && p.SetMethod != null), property);
+        using var canvas = ModuleDefinition.ReadModule(FileOf("UnityEngine.UIModule"));
+        void Has(ModuleDefinition module, string typeName, string names)
+        {
+            var t = module.GetType(typeName);
+            foreach (string value in names.Split(' '))
+            {
+                var key = value.Split('/');
+                Expect(t?.Methods.Any(m => m.IsPublic && m.Name == key[0] &&
+                    (key.Length == 1 || m.Parameters.Count == int.Parse(key[1]))) == true, typeName + "." + value);
+            }
+        }
+        Has(core, "UnityEngine.Object", "op_Implicit/1 Destroy/1 get_name");
+        Has(core, "UnityEngine.GameObject", ".ctor/2 get_transform get_activeInHierarchy SetActive/1 AddComponent/1 GetComponent/1");
+        Has(core, "UnityEngine.Component", "get_transform get_gameObject");
+        Has(core, "UnityEngine.Transform", "SetParent/2 get_root get_childCount GetChild/1");
+        Has(core, "UnityEngine.RectTransform", "set_anchorMin set_anchorMax set_anchoredPosition set_sizeDelta set_pivot");
+        Has(core, "UnityEngine.Vector2", ".ctor/2");
+        Has(core, "UnityEngine.Resources", "FindObjectsOfTypeAll/1");
+        Has(core, "UnityEngine.Events.UnityEvent", "AddListener/1");
+        Has(canvas, "UnityEngine.Canvas", "get_renderMode set_sortingOrder");
+        Has(ui, "UnityEngine.EventSystems.EventSystem", "get_current");
+        Has(ui, "UnityEngine.UI.Image", "get_sprite set_sprite get_type set_type get_pixelsPerUnitMultiplier set_pixelsPerUnitMultiplier");
+        Has(ui, "UnityEngine.UI.Graphic", "get_material set_material get_color set_color set_raycastTarget");
+        Has(ui, "UnityEngine.UI.Button", "get_onClick");
+        Has(ui, "UnityEngine.UI.Selectable", "get_colors set_colors get_spriteState set_spriteState get_transition set_transition get_navigation set_navigation set_targetGraphic");
+        Has(ui, "UnityEngine.UI.Navigation", "set_mode");
+        Fields("OptionsMenu", "TMPro.TextMeshProUGUI", "FontSetText");
+        Fields("DynamicFontText", Text, "FontID");
+        Fields("FontSettings", "TMPro.TMP_FontAsset", "FontObject");
+        Fields("FontSettings", "UnityEngine.Material", "FontMat");
+        Method("FontsManager", "FontSettings", "GetSettingsForID", true, Text);
+        Expect(game.AssemblyReferences.Any(a => a.Name == "Unity.TextMeshPro"), "TextMeshPro reference");
+        if (File.Exists(FileOf("Unity.TextMeshPro")))
+        {
+            using var tmp = ModuleDefinition.ReadModule(FileOf("Unity.TextMeshPro"));
+            Has(tmp, "TMPro.TMP_Text", "get_font set_font get_fontSharedMaterial set_fontSharedMaterial get_color set_color " +
+                "get_fontStyle set_fontStyle set_fontSizeMin set_fontSizeMax set_fontSize set_alignment set_text set_overflowMode " +
+                "set_enableAutoSizing set_enableWordWrapping set_richText");
+            Expect(tmp.GetType("TMPro.TextMeshProUGUI") != null, "TextMeshProUGUI");
+            Console.WriteLine("DESKTOP_TMP_API_PASS");
+        }
         Console.WriteLine($"UNITY_API matched={checkedMembers - before}");
         if (missing.Count != 0)
             throw new InvalidDataException("Missing or changed: " + string.Join(", ", missing));

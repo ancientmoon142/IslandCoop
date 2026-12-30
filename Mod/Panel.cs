@@ -73,19 +73,19 @@ public sealed partial class Overlay
                 Clear();
                 return;
             }
-            Tap(T("Weather    ", "天气    ") + (m.Scene?.Weather ?? T("Unknown", "未知")), 3);
+            Line(T("Weather    ", "天气    ") + (m.Scene?.Weather ?? T("Unknown", "未知")), 3);
             string list = m.Scene?.Buildings ?? "-";
-            Tap(T("Base   ", "设施   ") + Short(list, 36), 4);
+            Line(T("Base   ", "设施   ") + Short(list, 36), 4);
             if (list.Length > 36)
-                Tap(Short(list.Substring(36), 42), 5);
-            Tap(T("Project   ", "建造   ") + Short(m.Scene?.Project ?? "-", 35), 6);
-            Tap(!m.Online ? "Offline" : m.Action != null ? Short(m.Action.Title, 26) + "  " + Minutes(m.Action.Remaining) : T("Plan   ", "计划   ") + TaskName(m.Job) + "  " + Minutes(m.Left), 7);
+                Line(Short(list.Substring(36), 42), 5);
+            Line(T("Project   ", "建造   ") + Short(m.Scene?.Project ?? "-", 35), 6);
+            Line(!m.Online ? "Offline" : m.Action != null ? Short(m.Action.Title, 26) + "  " + Minutes(m.Action.Remaining) : T("Plan   ", "计划   ") + TaskName(m.Job) + "  " + Minutes(m.Left), 7);
         }
         else
         {
             if (v.Camp == null || state.Trade == null)
             {
-                Tap(state.Game.CanSave ? "Camp storage unavailable" : "Save your game first", 2);
+                Line(state.Game.CanSave ? "Camp storage unavailable" : "Save your game first", 2);
             }
             else
             {
@@ -102,8 +102,8 @@ public sealed partial class Overlay
                     item = 0;
                 int local = state.Loose.FirstOrDefault(b => b.Item == item)?.Count ?? 0;
                 string kind = Materials.Facility(item) ? T("  fixed site", "  固定地点") : "";
-                Tap(Short(state.Current?.Where ?? "-", 18) + "   " + ItemName(item) + kind, 2);
-                Tap(T("Loose ", "地面 ") + local + T("   Shared ", "   共享 ") + c.Stock[item], 3);
+                Line(Short(state.Current?.Where ?? "-", 18) + "   " + ItemName(item) + kind, 2);
+                Line(T("Loose ", "地面 ") + local + T("   Shared ", "   共享 ") + c.Stock[item], 3);
                 if (move == null)
                 {
                     if (Tap(T("Prev", "上一个"), 4, 0, 3))
@@ -138,14 +138,14 @@ public sealed partial class Overlay
                             state.Transfer(Direction.Store, item);
                     }
                     else
-                        Tap("No loose card", 5, 0, 2);
+                        Line("No loose card", 5, 0, 2);
                     if (c.Stock[item] > 0)
                     {
                         if (Twice("take" + item, "Take 1", "Receive and save", 5, 1, 2))
                             state.Transfer(Direction.Take, item);
                     }
                     else
-                        Tap("Chest empty", 5, 1, 2);
+                        Line("Chest empty", 5, 1, 2);
                     int qty = state.Need?.Item == item ? state.Need.Count : 0;
                     if (Tap(T("Need ", "求材料 ") + qty + T(" Add", " 增加"), 6, 0, 3))
                     {
@@ -168,19 +168,19 @@ public sealed partial class Overlay
                 }
                 else
                 {
-                    Tap((move.Order.Direction == Direction.Store ? T("Store", "存入") : T("Take", "领取")) + T(" 1   Before ", " 1   原来地面有 ") + move.Before.Count + T(" loose", " 件"), 4);
+                    Line((move.Order.Direction == Direction.Store ? T("Store", "存入") : T("Take", "领取")) + T(" 1   Before ", " 1   原来地面有 ") + move.Before.Count + T(" loose", " 件"), 4);
                     if (state.Trade.Review)
                     {
                         if (Twice("moved", "Card moved", "Confirm and save", 5, 0, 2))
                             state.Resolve(true);
                         if (Twice("unchanged", "No change", "Confirm unchanged?", 5, 1, 2))
                             state.Resolve(false);
-                        Tap("Check your game before choosing", 6);
+                        Line("Check your game before choosing", 6);
                     }
                     else
-                        Tap(T("Order    ", "交接    ") + TextOf(move.State.ToString()), 5);
+                        Line(T("Order    ", "交接    ") + TextOf(move.State.ToString()), 5);
                 }
-                Tap(Short(state.Trade.Status, 48), 7);
+                Line(Short(state.Trade.Status, 48), 7);
             }
         }
         int cost = state.RestUnits;
@@ -190,8 +190,8 @@ public sealed partial class Overlay
                 state.CatchUp();
         }
         else
-            Tap("Rest unavailable", 8, 0, 2);
-        Tap(T("Free ", "空余 ") + Minutes(state.Gap), 8, 1, 2);
-        Tap(state.CampMessage.Length > 0 ? state.CampMessage : state.Message, 9);
+            Line("Rest unavailable", 8, 0, 2);
+        Line(T("Free ", "空余 ") + Minutes(state.Gap), 8, 1, 2);
+        Line(state.CampMessage.Length > 0 ? state.CampMessage : state.Message, 9);
     }
 }

@@ -5,7 +5,7 @@ An unofficial local network mod for Card Survival Tropical Island
 **0.6.0-rc.1 public test release**　[中文](README.md)　[GitHub release](https://github.com/ancientmoon142/IslandCoop/releases/tag/v0.6.0-rc.1)
 
 Two to four players can work together on a trusted LAN
-Each player needs their own game and save
+Each player needs their own game and save on [Steam](https://store.steampowered.com/app/1694420/Card_Survival_Tropical_Island/) or [Google Play](https://play.google.com/store/apps/details?id=com.winterspringgames.survivaljourney)
 The host can open a room alone
 
 ## Choose one download
@@ -17,6 +17,10 @@ The host can open a room alone
 | Android 10 or later on ARM64 | [Full helper APK with the original framework installer](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android-full.apk) |
 | Existing BepInEx 5 x64 | [Desktop plugin only](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-plugin-only.zip) |
 | Existing LemonLoader 0.6.5.1 | [Small offline helper APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android.apk) |
+
+Coop and the in-game Android Mods menu use the notebook pages rings fonts and button styles from the running game
+Simple controls take over while the original menu or input system is unavailable
+The installers contain no game or game art
 
 Finish pending trades and retrieve your supplies before upgrading
 Back up game saves and mod data together
@@ -78,7 +82,7 @@ Trades change cards and save the local game
 Rest spends time and optional Bond affects loneliness
 
 Maps battles events and backpacks stay local
-Automated checks use simulated game objects
+Automated checks verify the original Android scene references and exercise the menus using simulated game objects
 Live gameplay on Windows Proton Android and four physical devices still needs verification
 
 [Build](docs/BUILD.md)　[Testing](docs/TESTING.md)　[Verification](docs/RELEASE.md)　[Third party notices](THIRD_PARTY_NOTICES.md)　[GPLv3](LICENSE)

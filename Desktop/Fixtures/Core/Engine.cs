@@ -2,49 +2,6 @@
 // Only the minimal Unity surface needed for the headless tests. Never shipped.
 namespace UnityEngine
 {
-    public class Object
-    {
-        public static int Destroyed;
-        public static bool operator ==(Object x, Object y) => ReferenceEquals(x, y);
-        public static bool operator !=(Object x, Object y) => !ReferenceEquals(x, y);
-        public override bool Equals(object other) => ReferenceEquals(this, other);
-        public override int GetHashCode() => base.GetHashCode();
-        public static void Destroy(Object o) => Destroyed++;
-        public static void DontDestroyOnLoad(Object o) { }
-    }
-    public class Component : Object { }
-    public class Behaviour : Component { }
-    public class MonoBehaviour : Behaviour { }
-    public class ScriptableObject : Object { }
-    public class GameObject : Object
-    {
-        public bool activeSelf { get; private set; } = true;
-        public Transform transform { get; } = new RectTransform();
-        public GameObject(string name, params Type[] components) { }
-        public T GetComponent<T>() where T : Component, new() => new();
-        public Component AddComponent(Type type) => (Component)Activator.CreateInstance(type);
-        public void SetActive(bool value) => activeSelf = value;
-    }
-    public class Transform : Component
-    {
-        public void SetParent(Transform parent, bool stay) { }
-    }
-    public class RectTransform : Transform
-    {
-        public Vector2 anchorMin { get; set; }
-        public Vector2 anchorMax { get; set; }
-        public Vector2 pivot { get; set; }
-        public Vector2 anchoredPosition { get; set; }
-        public Vector2 sizeDelta { get; set; }
-    }
-    public struct Vector2
-    {
-        public Vector2(float x, float y) { }
-    }
-    public struct Color
-    {
-        public static Color clear => new();
-    }
     public struct Rect
     {
         public float x { get; }

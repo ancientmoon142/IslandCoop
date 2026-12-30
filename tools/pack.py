@@ -64,8 +64,9 @@ def check_records(source):
     for log, runs in ((desktop, 3), (mobile, 4)):
         seats(log, "PLAYER_OK", runs)
         seats(log, "FLOW_OK", runs)
+        seats(log, "FALLBACK_OK", 3)
         for group in ("DDDD", "DADA", "ADAD"):
-            for flow in ("flow", "four"):
+            for flow in ("flow", "four", "fallback"):
                 require(f"TEAM_PASS {flow} {group}" in log, "Missing cross-platform coverage")
     suites = re.findall(r"^COOP_TESTS_PASS (\d+)$", desktop, re.M)
     require(len(suites) == 2 and suites[0] == suites[1], "Missing BepInEx coverage")
@@ -78,7 +79,8 @@ def check_records(source):
         record("game", "STATIC_COMPAT_PASS")
     catalogue = None
     if sample and api:
-        record("mobile", "DATABASE_PASS", "BOTH_CATALOGUES_PASS")
+        record("mobile", "DATABASE_PASS", "BOTH_CATALOGUES_PASS",
+               "ORIGINAL_UI_PASS scenes=2 images=20 text=6 buttons=2")
         for platform in ("desktop", "android"):
             result = re.search("^" + platform + r" CATALOGUE_PASS (.*)$", mobile, re.M)
             require(result, "Missing catalogue test for " + platform)
@@ -186,7 +188,9 @@ def build(temp):
 | 框架自带 Android 运行库 | 复测加载器和联机用例通过 |
 | 电脑版插件 | 两个 BepInEx 版本各 {tests['desktop']} 项通过 |
 | 电脑游戏和 Unity 接口元数据 | {metadata} |
-| 四人组队 | 四个独立进程 电脑组和两种电脑安卓混合组 均通过连接和菜单流程 |
+| 四人组队 | 四个独立进程 电脑组和两种电脑安卓混合组 均通过原版控件模拟与备用菜单流程 |
+| 安卓原版界面结构 | {"主菜单和游戏内两个场景 20 个图像引用 6 处字体材料 2 个按钮状态目标" if content else "未验证"} |
+| 菜单布局 | 两端使用模拟控件测试四种屏幕尺寸 场景切换和缺失资源恢复 未实机渲染 |
 | 随机工时 | 每轮 250 个四人房间 独立对照 432000 个角色时间刻度 |
 | 游戏流程 | 加载授权 角色分工 目标认领 交接与退出 使用模拟游戏对象 |
 | 电脑安装 | 模拟目录测试 Windows 命令行和 Linux 脚本通过 |

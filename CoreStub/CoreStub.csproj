@@ -1,1 +1,13 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><AssemblyName>UnityEngine.CoreModule</AssemblyName></PropertyGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>UnityEngine.CoreModule</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Interop/**/*.cs" />
+    <ProjectReference Include="Interop/Interop.csproj" />
+    <Compile Include="../Desktop/Fixtures/Core/SceneObjects.cs" />
+    <Compile Include="../Desktop/Fixtures/Canvas/Canvas.cs" />
+    <Compile Include="../Desktop/Fixtures/UGUI/*.cs" />
+  </ItemGroup>
+</Project>

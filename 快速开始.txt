@@ -23,6 +23,7 @@ https://github.com/LemonLoader/MelonLoader/wiki/Installation
 四    启用和开局
 游戏内点 Mods    选 IslandCoop    与助手逐组核对四行校验值
 确认可信后点 Load once    五秒内再点 Run trusted DLL    每次启动都需要确认
+游戏内的 Mods 和 Coop 自动使用原版笔记本样式    加载期间可能显示简易菜单
 点 Coop    点中文切换语言    在岛屿手册里看四个预设和自建方案
 在原版新游戏创建角色    打开自己的测试存档并保存一次
 

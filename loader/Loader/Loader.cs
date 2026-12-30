@@ -84,7 +84,7 @@ public sealed class CSTILoader : MelonMod
             candidate.Load(root);
             engine = candidate;
             if (!File.Exists(Path.Combine(root, "no-menu.flag")))
-                menu = new TideMenu(engine);
+                menu = new TideMenu(engine, Log);
             Log("CSTI_LOADER_READY active=" + engine.Count);
         }
         catch (Exception ex) { Log("INIT ERROR " + ex.GetBaseException().Message); }
@@ -94,6 +94,7 @@ public sealed class CSTILoader : MelonMod
     public override void OnSceneWasLoaded(int index, string name)
     {
         Initialize();
+        menu?.Reset();
         if (engine != null && engine.Scene(index, name) > 0)
             Log("CSTI_SCENE_OK " + index + " " + name);
     }
@@ -105,11 +106,12 @@ public sealed class CSTILoader : MelonMod
         {
             menu.Draw();
         }
-        catch (Exception ex) { menu = null; Log("GUI unavailable: " + ex.GetBaseException().Message); }
+        catch (Exception ex) { menu?.Reset(); menu = null; Log("GUI unavailable: " + ex.GetBaseException().Message); }
     }
     public override void OnApplicationQuit()
     {
         stopped = true;
+        menu?.Reset();
         menu = null;
         engine = null;
     }

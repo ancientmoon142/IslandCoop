@@ -21,11 +21,11 @@ internal static class GameFlow
     static object Read(object o, string k) => o?.GetType().GetProperty(k, Instance)?.GetValue(o);
     static void Fire(object evt) =>
         evt.GetType().GetMethod("Invoke", Instance, null, Type.EmptyTypes, null).Invoke(evt, null);
-    public static void Run(string root, int player)
+    public static void Run(string root, int player, bool original)
     {
         try
         {
-            Play(root, player);
+            Play(root, player, original);
         }
         catch (Exception e)
         {
@@ -34,8 +34,9 @@ internal static class GameFlow
             Environment.ExitCode = 1;
         }
     }
-    static void Play(string root, int player)
+    static void Play(string root, int player, bool original)
     {
+        using var scene = original ? new MenuScene() : null;
         string MakePath(params string[] parts) => Path.Combine(root, Path.Combine(parts));
         string PathOf(string k, int i) => MakePath(k + "-" + i);
         void Mark(string k, string text = "ok")
@@ -73,6 +74,11 @@ internal static class GameFlow
         loader.OnInitializeMelon();
         void Mods(string s)
         {
+            if (original)
+            {
+                MenuScene.Press(loader.OnGUI, s);
+                return;
+            }
             GUI.Click = s;
             loader.OnGUI();
             Check(GUI.Click == null, "loader tap " + s);
@@ -126,13 +132,22 @@ internal static class GameFlow
         bool Done() => Read(Get("Trade"), "Pending") == null;
 #if ISLAND_DESKTOP
         void Update() => app.Call("Update");
-        void Press(string label) => app.Draw(label);
+        void Press(string label)
+        {
+            if (original) MenuScene.Press(Draw, label);
+            else app.Draw(label);
+        }
         void Draw() => app.Call("OnGUI");
 #else
         void Draw() => Fire(MelonEvents.OnGUI);
         void Update() => Fire(MelonEvents.OnUpdate);
         void Press(string label)
         {
+            if (original)
+            {
+                MenuScene.Press(Draw, label);
+                return;
+            }
             GUI.Click = label;
             Draw();
             Check(GUI.Click == null, "coop tap " + (label.Length == 1 ? "keypad" : label) + " " + Get("Message"));
@@ -167,9 +182,19 @@ internal static class GameFlow
             Check((bool)Get("Host"), "host failed");
             Press("PIN ");
             // Never include a live PIN or fingerprint in failure messages.
-            GUI.Click = (string)Get("Verification");
-            Draw();
-            Check(GUI.Click == null, "host fingerprint visible");
+            string proof = (string)Get("Verification");
+            if (original)
+            {
+                Draw();
+                Check(MenuScene.Labels.Any(t => t.text == proof) && MenuScene.Find(proof) == null,
+                    "read only host fingerprint visible");
+            }
+            else
+            {
+                GUI.Click = proof;
+                Draw();
+                Check(GUI.Click == null, "host fingerprint visible");
+            }
             Press("Back to team");
             Mark("host", Get("Code") + "|" + Get("Verification"));
         }
@@ -294,6 +319,8 @@ internal static class GameFlow
         loader.OnApplicationQuit();
         Check(entry.GetField("state", Static).GetValue(null) == null, "state teardown");
 #endif
-        Console.WriteLine($"FLOW_OK {player}");
+        if (original)
+            Check(scene.Invocations == 0 && !MenuScene.Visible.Any(), "game settings untouched and canvas teardown");
+        Console.WriteLine(original ? $"FLOW_OK {player}" : $"FALLBACK_OK {player}");
     }
 }

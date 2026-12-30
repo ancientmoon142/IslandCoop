@@ -6,6 +6,22 @@ namespace Island;
 public sealed partial class Overlay(Session state)
 {
     public Action<bool>? LanguageChanged { get; set; }
+    readonly Visuals.NativeBook bookView = new(32764, state.ReportInterface);
+    bool original;
+    string PageTitle() => page != Page.Closed ? T("Island guide", "岛屿手册") :
+        state.CampOpen && state.Active ? T("Camp", "营地") :
+        state.Active ? T("Team", "队伍") : T("Island Coop", "岛屿联机");
+
+    internal void ResetView()
+    {
+        bookView.Reset();
+        original = false;
+    }
+    void Line(string text, int row, int col = 0, int columns = 1)
+    {
+        if (original) bookView.Put(Render(text), row, col, columns, false);
+        else Tap(text, row, col, columns);
+    }
     string ip = "", pin = "";
     int edit;
     bool showRoom;
@@ -37,6 +53,7 @@ public sealed partial class Overlay(Session state)
     }
     bool Tap(string text, int row, int col = 0, int columns = 1)
     {
+        if (original) return bookView.Put(Render(text), row, col, columns);
         float unit = w / columns;
         object area = rect!.Invoke(new object[] { x + unit * col, y + step * row, unit - 3, step - 4 });
         return (bool)button!.Invoke(null, new object[] { area, Render(text) })!;
@@ -54,7 +71,7 @@ public sealed partial class Overlay(Session state)
     void Keypad()
     {
         string s = edit == 1 ? ip : pin;
-        Tap((edit == 1 ? T("Host IP   ", "房主地址   ") : T("Room code   ", "房间码   ")) + s, 1);
+        Line((edit == 1 ? T("Host IP   ", "房主地址   ") : T("Room code   ", "房间码   ")) + s, 1);
         string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "<" };
         for (int i = 0; i < keys.Length; i++)
         {
@@ -88,7 +105,7 @@ public sealed partial class Overlay(Session state)
         if (Tap("Done", 6, 1, 2))
             edit = 0;
 #if ISLAND_DESKTOP
-        Tap(T("Ctrl V paste     Tab switch     Enter done", "Ctrl V 粘贴     Tab 切换     回车完成"), 7);
+        Line(T("Ctrl V paste     Tab switch     Enter done", "Ctrl V 粘贴     Tab 切换     回车完成"), 7);
 #endif
     }
     public void Toggle()
@@ -113,14 +130,32 @@ public sealed partial class Overlay(Session state)
             Bind();
         float sw = Convert.ToSingle(width!.GetValue(null)), sh = Convert.ToSingle(height!.GetValue(null));
         if (sw < 300 || sh < 240)
+        {
+            ResetView();
             return;
+        }
         step = Compat.Clamp(Math.Min(sw, sh) / 10.6f, 21, 110);
         x = 12;
         y = step * .4f;
         w = Math.Min(sw - 24, Math.Max(220, step * 3.6f));
         if (state.Visible)
             w = Math.Min(sw - 24, Math.Max(250, step * 5.2f));
+        original = bookView.Begin(sw, sh, state.Visible, PageTitle(),
+            Math.Min(sw - 24, Math.Max(300, step * 7.5f)), step);
 #endif
+        try
+        {
+#if ISLAND_DESKTOP
+            Contents(0);
+#else
+            Contents(sw);
+#endif
+        }
+        finally { if (original) bookView.End(); }
+    }
+
+    void Contents(float sw)
+    {
         int tabs = state.Active && state.Visible ? 3 : 2;
         if (Tap(state.Visible ? "Hide Coop" : "Coop", 0, 0, tabs))
         {
@@ -171,7 +206,7 @@ public sealed partial class Overlay(Session state)
             bondUntil = 0;
             Clear();
             var now = state.Current;
-            Tap(now == null ? state.Game.State : Short(now.Who, 16) + "   " + Short(now.Where, 20) + "   " + TextOf(state.Game.State), 1);
+            Line(now == null ? state.Game.State : Short(now.Who, 16) + "   " + Short(now.Where, 20) + "   " + TextOf(state.Game.State), 1);
             if (Tap("Host LAN", 2))
             {
                 notice = null;
@@ -203,8 +238,8 @@ public sealed partial class Overlay(Session state)
                     pin = "";
                 return;
             }
-            Tap(notice ?? state.Message, 6);
-            Tap(state.Game.CanSave ? T("Local save slot ", "本机存档 ") + state.Game.Slot + T("   Bond off", "   陪伴未启用") : T("Trusted Wi-Fi   Save not ready", "仅限可信网络   存档尚未就绪"), 7);
+            Line(notice ?? state.Message, 6);
+            Line(state.Game.CanSave ? T("Local save slot ", "本机存档 ") + state.Game.Slot + T("   Bond off", "   陪伴未启用") : T("Trusted Wi-Fi   Save not ready", "仅限可信网络   存档尚未就绪"), 7);
             if (Tap(T("Host storage   Island ", "房主仓库   营地 ") + state.Island, 8))
                 state.NextIsland();
             if (Tap(T("Island guide   Survivors", "岛屿手册   角色与开局"), 9))
@@ -224,8 +259,10 @@ public sealed partial class Overlay(Session state)
             RequestExit(board, LeaveRisk.None);
             return;
         }
-        Tap(state.Host ? state.Address : state.Message, 1, 0, 3);
-        if (Tap(state.Host ? "PIN " + state.Code : ip, 1, 1, 3) && state.Host)
+        Line(state.Host ? state.Address : state.Message, 1, 0, 3);
+        if (!state.Host)
+            Line(ip, 1, 1, 3);
+        else if (Tap("PIN " + state.Code, 1, 1, 3))
         {
             showRoom = !showRoom;
             planning = false;
@@ -238,12 +275,12 @@ public sealed partial class Overlay(Session state)
             if (Tap(T("Host IP   ", "房主地址   ") + state.Address +
                 (state.HasNextAddress ? T("   Next IP", "   切换网卡") : ""), 2))
                 state.NextAddress();
-            Tap(T("Room code   ", "房间码   ") + state.Code, 3);
-            Tap(T("Check all four groups with guests", "让队友逐组核对以下校验码"), 4);
-            Tap(state.Verification, 5);
-            Tap(T("Different code? Cancel the join.", "校验码不一致时请取消连接"), 6);
+            Line(T("Room code   ", "房间码   ") + state.Code, 3);
+            Line(T("Check all four groups with guests", "让队友逐组核对以下校验码"), 4);
+            Line(state.Verification, 5);
+            Line(T("Different code? Cancel the join.", "校验码不一致时请取消连接"), 6);
             if (state.Address == "LAN IPv4")
-                Tap(T("Find the private IPv4 in network settings", "请在系统网络设置中查看本机局域网 IPv4"), 8);
+                Line(T("Find the private IPv4 in network settings", "请在系统网络设置中查看本机局域网 IPv4"), 8);
             if (Tap(T("Back to team", "返回队伍"), 7))
                 showRoom = false;
             return;
@@ -253,8 +290,8 @@ public sealed partial class Overlay(Session state)
             string proof = state.Verification;
             if (proof.Length > 0)
             {
-                Tap(T("Compare with the host screen", "请与房主屏幕核对下方校验码"), 2);
-                Tap(proof, 3);
+                Line(T("Compare with the host screen", "请与房主屏幕核对下方校验码"), 2);
+                Line(proof, 3);
                 if (Tap(T("Same code - connect", "完全一致 连接"), 4))
                     state.ConfirmHost(proof);
                 if (Tap(T("Different - cancel", "不一致 取消"), 5))
@@ -264,7 +301,7 @@ public sealed partial class Overlay(Session state)
                 }
             }
             else
-                Tap(state.Message, 2);
+                Line(state.Message, 2);
             return;
         }
         if (planning)
@@ -316,7 +353,7 @@ public sealed partial class Overlay(Session state)
             else
                 bondUntil = Room.Now + 4500;
         }
-        Tap(state.Current == null ? state.Game.State : state.EffectMessage.Length > 0 ? state.EffectMessage : state.Host ? state.Verification : state.Message, 8, 1, 2);
+        Line(state.Current == null ? state.Game.State : state.EffectMessage.Length > 0 ? state.EffectMessage : state.Host ? state.Verification : state.Message, 8, 1, 2);
         if (Tap(T("Call  ", "信号  ") + SignalName(state.Call), 9, 0, 3))
         {
             state.SignalNext();

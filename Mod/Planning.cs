@@ -136,6 +136,6 @@ public sealed partial class Overlay
             state.FitPlan();
             return;
         }
-        Tap(T("Tap a teammate to match their finish time", "点队友可对齐结束时间 不会自动耗时"), 9);
+        Line(T("Tap a teammate to match their finish time", "点队友可对齐结束时间 不会自动耗时"), 9);
     }
 }

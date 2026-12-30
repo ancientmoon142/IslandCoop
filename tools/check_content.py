@@ -20,6 +20,7 @@ import zipfile
 
 from audit import ROOT, require
 from game_catalogue import Assets, Layout, string
+from scene_ui import verify_menus
 
 sys.path.insert(0, str(ROOT / "Desktop"))
 from team import PHONE, desktop_command  # noqa: E402
@@ -178,6 +179,7 @@ def main():
     android = [os.environ.get("COOP_DOTNET", "dotnet"), PHONE / "IslandCoop.Tests.dll"]
     schema = subprocess.check_output(desktop + ["schema", args.managed.resolve(strict=True)], text=True, cwd=ROOT)
     with zipfile.ZipFile(args.apk) as apk:
+        verify_menus(apk)
         records = catalogue(apk, Layout(schema))
     # Escape all Unicode so the transport is independent of the terminal codepage.
     payload = (json.dumps(records, separators=(",", ":"), allow_nan=False) + "\n").encode("ascii")

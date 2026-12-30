@@ -35,6 +35,7 @@ public static class TideEntry
     }
     public static string Scene(int n, string name)
     {
+        panel?.ResetView();
         state?.Reset();
         return "Coop reset for scene " + n;
     }
@@ -44,7 +45,7 @@ public static class TideEntry
         {
             panel?.Draw();
         }
-        catch (Exception e) { panel = null; state?.Close("GUI unavailable"); Log("GUI " + e.GetBaseException().GetType().Name); }
+        catch (Exception e) { panel?.ResetView(); panel = null; state?.Close("GUI unavailable"); Log("GUI " + e.GetBaseException().GetType().Name); }
     }
     static void Update()
     {
@@ -58,6 +59,7 @@ public static class TideEntry
     {
         state?.Close("Offline");
         state = null;
+        panel?.ResetView();
         panel = null;
         if (subscribed)
         {
@@ -82,6 +84,7 @@ namespace Island
 {
     public sealed partial class Session(Game game, string? storagePath = null, Action<string>? log = null)
     {
+        internal void ReportInterface(string message) => log?.Invoke(message);
         public Game Game { get; } = game;
         Server? server;
         Peer? peer;

@@ -51,24 +51,24 @@ public sealed partial class Overlay
         var move = exchange.Pending;
         if (move?.Order.Extra != null)
         {
-            Tap(OtherName(move.Order.Extra), 2);
-            Tap((move.Order.Direction == Direction.Store ? T("Store", "存入") : T("Take", "领取")) +
+            Line(OtherName(move.Order.Extra), 2);
+            Line((move.Order.Direction == Direction.Store ? T("Store", "存入") : T("Take", "领取")) +
                 T(" 1   Before ", " 1   原来地面有 ") + move.Before.Count, 3);
-            Tap(exchange.Status, 4);
+            Line(exchange.Status, 4);
             if (exchange.Review)
             {
                 if (Twice("extra-yes" + move.Order.Token, "Card moved", "Confirm and save", 5, 0, 2))
                     state.Resolve(true);
                 if (Twice("extra-no" + move.Order.Token, "No change", "Confirm unchanged?", 5, 1, 2))
                     state.Resolve(false);
-                Tap("Check your game before choosing", 6);
+                Line("Check your game before choosing", 6);
             }
-            Tap(state.CampMessage, 9);
+            Line(state.CampMessage, 9);
             return;
         }
         if (Tap(T("Ground   Store", "地面   存入"), 2, 0, 2)) { More(false); return; }
         if (Tap(T("Chest   Take", "仓库   领取"), 2, 1, 2)) { More(true); return; }
-        Tap((withdrawing ? T("Take one at ", "在此领取   ") : T("Store one at ", "在此存入   ")) +
+        Line((withdrawing ? T("Take one at ", "在此领取   ") : T("Store one at ", "在此存入   ")) +
             Short(state.Current?.Where ?? "-", 18), 3);
 
         var local = state.OtherLoose;
@@ -78,7 +78,7 @@ public sealed partial class Overlay
         int current = withdrawing ? remote?.Page ?? 0 : localPage;
         int count = withdrawing ? remote?.Rows.Length ?? 0 : Math.Min(CargoPage.Size, local.Length - current * CargoPage.Size);
         if (count == 0)
-            Tap(withdrawing ? remote == null ? T("Loading", "正在读取") : "Chest empty" : "No loose card", 5);
+            Line(withdrawing ? remote == null ? T("Loading", "正在读取") : "Chest empty" : "No loose card", 5);
         for (int i = 0; i < count; ++i)
         {
             int position = current * CargoPage.Size + i;
@@ -95,7 +95,7 @@ public sealed partial class Overlay
             }
         }
         int delta = Tap(T("Prev", "上页"), 8, 0, 3) ? -1 : 0;
-        Tap(PageCount(current + 1, total), 8, 1, 3);
+        Line(PageCount(current + 1, total), 8, 1, 3);
         if (Tap(T("Next", "下页"), 8, 2, 3)) delta = 1;
         if (delta != 0)
         {
@@ -104,7 +104,7 @@ public sealed partial class Overlay
             else localPage = next;
             Clear();
         }
-        Tap(state.CampMessage.Length > 0 ? state.CampMessage : exchange.Status == "Shared ground supplies" ?
+        Line(state.CampMessage.Length > 0 ? state.CampMessage : exchange.Status == "Shared ground supplies" ?
             T("Plain stacks only   tap twice to save", "仅普通堆叠物品   再点一次会自动存档") : exchange.Status, 9);
     }
 }

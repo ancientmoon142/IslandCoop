@@ -27,7 +27,7 @@ def team(mode, layout, apk=None):
         folder = Path(temp)
         pc = desktop_command()
         android = [os.environ.get("COOP_DOTNET", "dotnet"), PHONE / "IslandCoop.Tests.dll"]
-        if "A" in layout and mode == "flow":
+        if "A" in layout and mode in ("flow", "fallback"):
             if apk:
                 with zipfile.ZipFile(apk) as package:
                     payload = package.read("assets/IslandCoop.dll")
@@ -62,7 +62,7 @@ def team(mode, layout, apk=None):
             for log in logs:
                 print(log.read_text(encoding="utf-8", errors="replace")[-1700:], end="")
         require(status == [0] * 4, f"{layout} failure {status}")
-        marker = "FLOW_OK" if mode == "flow" else "PLAYER_OK"
+        marker = {"four": "PLAYER_OK", "flow": "FLOW_OK", "fallback": "FALLBACK_OK"}[mode]
         for i, log in enumerate(logs):
             require(f"{marker} {i}" in log.read_text(encoding="utf-8", errors="replace"), f"Missing player {i}")
         for pattern, count in {"runtime.txt": 4, "camp-1.json": 1, "last-transfer.json": 2,
@@ -83,3 +83,4 @@ if __name__ == "__main__":
     for variant in ("DDDD", "DADA", "ADAD") if args.mixed or args.apk else ("DDDD",):
         team("four", variant)
         team("flow", variant, args.apk)
+        team("fallback", variant, args.apk)

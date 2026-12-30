@@ -143,7 +143,7 @@ public sealed partial class Overlay
         {
             long rating = current.Entries.Sum(e => (long)(e.Rating ?? 0));
             string warning = current.Entries.Any(e => e.Rating == null) ? T("  Some unknown", " 有未知分值") : "";
-            Tap(state.PlanUnavailable ? PlanStatus : T("Perk sum ", "特质合计 ") + rating + warning, 9, 0, 3);
+            Line(state.PlanUnavailable ? PlanStatus : T("Perk sum ", "特质合计 ") + rating + warning, 9, 0, 3);
             if (history.Count < 6 && Tap(T("Add perks", "添加特质"), 9, 1, 3))
             {
                 Visit(current, Shelf.Perks);

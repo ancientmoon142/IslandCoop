@@ -18,7 +18,13 @@
 | 电脑已有兼容框架 | [仅电脑插件 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-plugin-only.zip) | 复制插件并保留已有框架 |
 | 手机已有框架 | [安卓轻量助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android.apk) | 检查目录后安装模组 |
 
-各包均需自备原版游戏 升级前用旧版完成交接 取回仓库物资 备份存档和模组目录
+每位玩家都需要原版游戏　[Steam 电脑原版](https://store.steampowered.com/app/1694420/Card_Survival_Tropical_Island/)　[Google Play 安卓原版](https://play.google.com/store/apps/details?id=com.winterspringgames.survivaljourney)
+
+联机面板和安卓游戏内的 Mods 菜单会读取本机原版设置里的笔记本 书页 装订环 字体和按钮样式
+
+游戏界面还没加载好时会暂用简易菜单 包里没有原版游戏或美术资源
+
+升级前用旧版完成交接 取回仓库物资 备份存档和模组目录
 
 所有玩家一起升级到协议 7 自建角色的仓库按角色配置分开 旧库存不会自动合并
 

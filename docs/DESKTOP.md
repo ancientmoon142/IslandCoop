@@ -65,7 +65,8 @@ BepInEx/plugins/IslandCoop/BouncyCastle.Cryptography.dll
 | --- | --- |
 | 没有入口 | 确认解压目录层级 按 F8 查看 `BepInEx/LogOutput.log` 里是否有 `IslandCoop desktop` 若无日志 先确认框架 Linux 再检查启动选项  |
 | 有框架但插件未加载 | 确认游戏是 Windows x64 Unity Mono 检查两个插件 DLL 是否完整 有无同名旧版或重复依赖 此插件只针对上面列出的原版程序名  |
-| 中文显示方框 | 先点 EN 中文模式会尝试微软雅黑 Noto Sans CJK SC 文泉驿微黑等字体 系统和 Proton 环境的字体可能不同  |
+| 显示简易菜单 | 等待场景加载完成 正常时日志会出现 `Original game interface ready` 若持续显示简易菜单 请记录游戏版本和日志中的异常类型 |
+| 中文显示方框 | 先点 EN 然后检查原版语言和字体设置 简易菜单会尝试微软雅黑 Noto Sans CJK SC 文泉驿微黑等字体 也可检查 Proton 环境里的中文字体 |
 | 连接超时 | 仅为房主的游戏进程在可信专用网络允许 TCP 41835 入站 核对地址和端口占用 检查访客 Wi-Fi 隔离 VPN 睡眠和网络变化 无需关闭防火墙或配置公网端口转发  |
 | 存档或仓库不可用 | 原版存档先保存一次 等地图空闲再打开面板 检查 `BepInEx/config/IslandCoop/runtime.txt` 的 `CSTI_GAME_READY` 和各项能力 `save=False` 时先排查存档接口和本地写入权限  |
 | 切换地图或暂停后离线 | 恢复到原角色和地点再重新加入 切换完整场景会关闭房间 联机时请求后台继续运行 离开后恢复原设置 操作系统休眠仍会断线  |

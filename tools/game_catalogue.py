@@ -93,7 +93,7 @@ class Assets:
         self.external[name] = files
         yield from entries
 
-    def scripts(self):
+    def scripts(self, all_components=False):
         name = "globalgamemanagers.assets"
         for key, offset, size, kind in self.objects(name):
             if kind != 115:
@@ -103,7 +103,7 @@ class Assets:
             model, pos = string(data, pos + 20)
             _, pos = string(data, pos)
             assembly, _ = string(data, pos)
-            if assembly in ("Assembly-CSharp", "Assembly-CSharp.dll"):
+            if all_components or assembly in ("Assembly-CSharp", "Assembly-CSharp.dll"):
                 yield key, model
 
     def definitions(self, wanted):

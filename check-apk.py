@@ -140,6 +140,40 @@ SPEC = {
 }
 
 
+# Stripping can leave the menu prefabs intact while removing a required setter.
+# Qualify types so another Object, Button or Image cannot satisfy a check.
+UI_SPEC = {
+    "UnityEngine.Object": "op_Implicit/1 Destroy/1 get_name/0",
+    "UnityEngine.GameObject": ".ctor/2 transform activeInHierarchy SetActive/1 AddComponent/1 GetComponent/1",
+    "UnityEngine.Component": "transform gameObject",
+    "UnityEngine.Transform": "SetParent/2 root childCount GetChild/1",
+    "UnityEngine.RectTransform": "set_anchorMin/1 set_anchorMax/1 set_pivot/1 set_anchoredPosition/1 set_sizeDelta/1",
+    "UnityEngine.Vector2": ".ctor/2",
+    "UnityEngine.Resources": "FindObjectsOfTypeAll/1",
+    "UnityEngine.Events.UnityEvent": "AddListener/1",
+    "UnityEngine.Canvas": "renderMode set_sortingOrder/1",
+    "UnityEngine.EventSystems.EventSystem": "current",
+    "UnityEngine.UI.GraphicRaycaster": "Raycast/2",
+    "UnityEngine.UI.Image": "sprite set_sprite/1 type set_type/1 pixelsPerUnitMultiplier set_pixelsPerUnitMultiplier/1",
+    "UnityEngine.UI.Graphic": "color set_color/1 material set_material/1 set_raycastTarget/1",
+    "UnityEngine.UI.Button": "onClick",
+    "UnityEngine.UI.Selectable": "colors set_colors/1 spriteState set_spriteState/1 transition set_transition/1 "
+                                 "navigation set_navigation/1 set_targetGraphic/1",
+    "UnityEngine.UI.Navigation": "set_mode/1",
+    "TMPro.TMP_Text": "font set_font/1 fontSharedMaterial set_fontSharedMaterial/1 color set_color/1 fontStyle "
+                       "set_fontStyle/1 set_fontSize/1 set_fontSizeMin/1 set_fontSizeMax/1 set_alignment/1 set_text/1 "
+                       "set_overflowMode/1 set_enableAutoSizing/1 set_enableWordWrapping/1 set_richText/1",
+    "TMPro.TextAlignmentOptions": "Center",
+    "TMPro.TextOverflowModes": "Truncate",
+    "TMPro.TextMeshProUGUI": ".ctor/0",
+    "OptionsMenu": "FontSetText",
+    "DynamicFontText": "FontID",
+    "FontSettings": "FontObject FontMat",
+    "FontsManager": "GetSettingsForID/1",
+}
+SPEC.update({name: ("", calls) for name, calls in UI_SPEC.items()})
+
+
 # Extra fields used for native character, book and extended stock support.
 CONTENT = {
     "GameManager": "CurrentGamemode IsSafeMode CharacterDifficultyScore LocationCards EncounteredEvents UnlockedImprovements BlueprintModelCards AllPerks AllObjectives HiddenObjectives CurrentExplorableCard",
@@ -247,6 +281,9 @@ def check_bindings(raw):
     for owner in range(header[41] // TYPE_ROW.size):
         row = TYPE_ROW.unpack_from(raw, header[40] + owner * TYPE_ROW.size)
         name = read_string(row[0])
+        full_name = read_string(row[1]) + "." + name
+        if full_name in UI_SPEC:
+            name = full_name
         if name not in SPEC:
             continue
         keys = {name_at(24, j) for j in range(row[9], row[9] + row[19])}

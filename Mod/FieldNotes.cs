@@ -244,10 +244,10 @@ public sealed partial class Overlay
         const int count = 6;
         int pages = Math.Max(1, (notes.Length + count - 1) / count);
         for (int i = 0; i < count && i + notePage * count < notes.Length; ++i)
-            Tap(notes[i + notePage * count], 2 + i);
+            Line(notes[i + notePage * count], 2 + i);
         if (Tap(T("Prev", "上页"), 8, 0, 3)) notePage = (notePage + pages - 1) % pages;
-        Tap(PageCount(notePage + 1, pages), 8, 1, 3);
+        Line(PageCount(notePage + 1, pages), 8, 1, 3);
         if (Tap(T("Next", "下页"), 8, 2, 3)) notePage = (notePage + 1) % pages;
-        Tap(T("Local text only", "详细说明仅在本机显示"), 9);
+        Line(T("Local text only", "详细说明仅在本机显示"), 9);
     }
 }

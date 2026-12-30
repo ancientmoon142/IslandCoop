@@ -209,6 +209,11 @@ public static partial class Tests
             return;
         }
 #endif
+        if (args.Length == 1 && args[0] == "interface")
+        {
+            NativeMenuCases();
+            return;
+        }
         if (args.Length == 2 && args[0] == "catalogue")
         {
             await CatalogueTeam(args[1]);
@@ -219,9 +224,9 @@ public static partial class Tests
             await RunCatalogue();
             return;
         }
-        if (args.Length == 3 && args[0] == "flow")
+        if (args.Length == 3 && args[0] is "flow" or "fallback")
         {
-            GameFlow.Run(args[1], int.Parse(args[2]));
+            GameFlow.Run(args[1], int.Parse(args[2]), args[0] == "flow");
             return;
         }
         if (args.Length == 3 && args[0] == "four")
@@ -252,6 +257,7 @@ public static partial class Tests
         PlanCases();
         await GoalCases();
         await MoreCases();
+        NativeMenuCases();
         Console.WriteLine("COOP_TESTS_PASS " + passes);
     }
     static partial void GameTests();

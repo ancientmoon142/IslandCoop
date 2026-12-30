@@ -64,7 +64,8 @@ BepInEx/plugins/IslandCoop/BouncyCastle.Cryptography.dll
 接口不可用    读档后展开面板    查看 BepInEx/config/IslandCoop/runtime.txt
 无法加入    检查同一可信局域网和协议    房主仅向专用网络放行游戏 TCP 41835
             不做公网端口转发    访客网络隔离 休眠或换网可能导致断线
-中文方框    点 EN 切回英文    检查系统或 Proton 环境里的中文字体
+面板样式    读取原版设置菜单的笔记本和按钮    加载期间可能短暂显示简易菜单
+中文方框    点 EN 切回英文    检查原版语言和字体设置    简易菜单使用系统或 Proton 环境里的字体
 配置文件    BepInEx/config/io.github.ancientmoon142.islandcoop.cfg
 仓库和交接    BepInEx/config/IslandCoop/saves
 停用模组    完成交接后退出游戏    把 BepInEx/plugins/IslandCoop 整个移到 plugins 之外
