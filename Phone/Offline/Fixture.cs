@@ -9,7 +9,10 @@ using System.Threading.Tasks;
 [assembly: System.Reflection.AssemblyVersion("0.0.0.0")]
 namespace Java.IO
 {
-    public class File { public string AbsolutePath => Environment.GetEnvironmentVariable("OFFLINE_TEST_ROOT"); }
+    public class File {
+        public string AbsolutePath => Environment.GetEnvironmentVariable("OFFLINE_TEST_ROOT");
+        public override string ToString() => AbsolutePath;
+    }
 }
 namespace Java.Lang
 {
@@ -32,7 +35,13 @@ namespace Android.OS
     }
     public static class Environment
     {
-        public static Java.IO.File ExternalStorageDirectory => new();
+        public static int SharedLookups;
+        public static bool MissingVolume;
+        public static Java.IO.File ExternalStorageDirectory
+        {
+            get { ++SharedLookups; return MissingVolume ? null : new(); }
+        }
+        public static bool IsExternalStorageManager { get; set; }
     }
 }
 namespace Android.Widget
@@ -51,7 +60,7 @@ namespace Android.App
 }
 namespace Android.Content
 {
-    public class Context
+    public partial class Context
     {
         public Java.IO.File CacheDir { get; } = new();
         public Res.AssetManager Assets { get; } = new();
@@ -60,7 +69,7 @@ namespace Android.Content
 namespace Android.Content.PM
 {
     public class PackageItemInfo { public string PackageName { get; set; } }
-    public class ApplicationInfo : PackageItemInfo { public string NativeLibraryDir { get; set; } }
+    public partial class ApplicationInfo : PackageItemInfo { public string NativeLibraryDir { get; set; } }
 }
 namespace Android.Content.Res
 {
@@ -76,6 +85,28 @@ namespace Android.Content.Res
             if (Bad == "absent") throw new FileNotFoundException();
             return Signed.GetEntry("assets/" + name).Open();
         }
+    }
+}
+#elif ANDROIDX_MODEL
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+namespace AndroidX.Core.Content
+{
+    public static class ContextCompat
+    {
+        public static Android.Content.PM.Permission CheckSelfPermission(Android.Content.Context context,string name)
+        {
+            if (context==null || name!="android.permission.READ_EXTERNAL_STORAGE")
+                throw new Exception("Unexpected permission");
+            return Android.Content.PM.Permission.Granted;
+        }
+    }
+}
+namespace AndroidX.Core.App
+{
+    public static class ActivityCompat
+    {
+        public static void RequestPermissions(Android.App.Activity activity, string[] names, int id) =>
+            throw new Exception("Unexpected permission request");
     }
 }
 #elif CONTROLS
@@ -131,8 +162,10 @@ namespace Microsoft.Maui.Controls
 [assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
 namespace Microsoft.Maui.ApplicationModel
 {
+    public static class Platform { public static Android.App.Activity CurrentActivity { get; set; } = new(); }
     public static class MainThread
     {
+        public static bool IsMainThread { get; set; }
         public static readonly System.Collections.Concurrent.BlockingCollection<Action> Work = new();
         public static void BeginInvokeOnMainThread(Action callback) => Work.Add(callback);
         public static void Pump()

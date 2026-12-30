@@ -7,7 +7,12 @@ using Android.Content;
 using Android.Content.PM;
 using Microsoft.Maui.ApplicationModel;
 using H = MelonLoader.Installer.App.Utils.AndroidPermissionHandler;
-namespace Android.Content.PM { public enum Permission { Denied=-1, Granted=0 } }
+namespace Android.Content.PM {
+    public enum Permission { Denied=-1, Granted=0 }
+    public class PackageManager {
+        public bool CanRequestPackageInstalls() => T.failCheck ? throw new InvalidOperationException() : T.install;
+    }
+}
 namespace Android.Content {
     public class Context {
         public string PackageName => System.Environment.GetEnvironmentVariable("CSTI_DIRECT") == "0"
@@ -32,7 +37,12 @@ namespace Android.Net {
         public static Uri Parse(string text){return new Uri{data=text};}
     }
 }
-namespace Android.App { public class Activity:Context {} }
+namespace Android.App {
+    public class Activity:Context {
+        public bool IsFinishing, IsDestroyed;
+        public PackageManager PackageManager = new();
+    }
+}
 namespace Android.OS {
     public enum BuildVersionCodes { Q=29, R=30 }
     public static class Build { public static class VERSION {
@@ -49,8 +59,8 @@ namespace Android.OS {
 namespace AndroidX.Core.Content {
     public static class ContextCompat {
         public static Permission CheckSelfPermission(Context c,string name){
-            if(c==null || T.api>=30 || (name!=T.read && name!=T.write)) throw new Exception("unexpected check");
-            return ((name==T.read ? 1 : 2) & T.grants)!=0 ? Permission.Granted : Permission.Denied;
+            if(c==null || T.api>=30 || name!=T.read) throw new Exception("unexpected check");
+            return (1 & T.grants)!=0 ? Permission.Granted : Permission.Denied;
         }
     }
 }
@@ -76,9 +86,9 @@ namespace MelonLoader.Installer.App.Utils {
 static class T {
     internal static int attempts, failures, alerts;
     internal static bool failCheck;
-    internal const string read="android.permission.READ_EXTERNAL_STORAGE",write="android.permission.WRITE_EXTERNAL_STORAGE";
+    internal const string read="android.permission.READ_EXTERNAL_STORAGE";
     internal static int api,grants,count;
-    internal static bool manager;
+    internal static bool manager, install;
     internal static Intent intent;
     internal static string[] request;
     static void Check(bool value){if(!value)throw new Exception("failed test "+count); count++;}
@@ -88,7 +98,31 @@ static class T {
             intent=null;request=null;
             Platform.CurrentActivity=null;
             Check(!H.HasAccessToAllFiles()); H.TryGetAccessToAllFiles(); Check(request==null&&intent==null);
-            Platform.CurrentActivity=new Activity();
+            Check(!H.CanInstallUnknownSources()); H.TryGetInstallUnknownSources(); Check(intent==null);
+            var activity=Platform.CurrentActivity=new Activity();
+            activity.IsDestroyed=true;
+            Check(!H.CanInstallUnknownSources() && !H.HasAccessToAllFiles());
+            H.TryGetInstallUnknownSources(); H.TryGetAccessToAllFiles(); Check(intent==null && request==null);
+            activity.IsDestroyed=false; activity.IsFinishing=true;
+            Check(!H.CanInstallUnknownSources() && !H.HasAccessToAllFiles());
+            H.TryGetInstallUnknownSources(); H.TryGetAccessToAllFiles(); Check(intent==null && request==null);
+            activity.IsFinishing=false;
+            activity.PackageManager=null;
+            Check(!H.CanInstallUnknownSources());
+            activity.PackageManager=new PackageManager();
+            install=true; failCheck=true; Check(!H.CanInstallUnknownSources());
+            failCheck=false; Check(H.CanInstallUnknownSources());
+            install=false; Check(!H.CanInstallUnknownSources());
+            const string page="android.settings.MANAGE_UNKNOWN_APP_SOURCES";
+            attempts=0; H.TryGetInstallUnknownSources();
+            Check(attempts==1 && intent.action==page && intent.uri.data=="package:"+activity.PackageName);
+            failures=1;attempts=0;intent=null;
+            H.TryGetInstallUnknownSources();
+            Check(attempts==2 && intent.action==page && intent.uri==null && alerts==0);
+            failures=2;attempts=0;intent=null;
+            H.TryGetInstallUnknownSources();
+            Check(attempts==2 && intent==null && alerts==1 && !H.CanInstallUnknownSources());
+            failures=0;alerts=0;
             if(level<30){
                 bool thrown=false;
                 try{_ = Android.OS.Environment.IsExternalStorageManager;}catch(MissingMethodException){thrown=true;}
@@ -98,10 +132,10 @@ static class T {
                 manager=m;
                 for(grants=0;grants<=3;grants++){
                     request=null;intent=null;
-                    Check(H.HasAccessToAllFiles()==(level<30?grants==3:manager));
+                    Check(H.HasAccessToAllFiles()==(level<30?(grants&1)!=0:manager));
                     Check(request==null&&intent==null);
                     H.TryGetAccessToAllFiles();
-                    if(level<30) Check(intent==null&&request.SequenceEqual(new[]{read,write}));
+                    if(level<30) Check(intent==null&&request.SequenceEqual(new[]{read}));
                     else Check(request==null&&intent.action=="android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION"
                                &&intent.uri.data=="package:"+Platform.CurrentActivity.PackageName);
                 }

@@ -90,7 +90,7 @@ public final class Main extends Activity {
         root.setPadding(px(18), px(6), px(18), px(32));
         screen.addView(root);
         LinearLayout hero = card(root, 0xff073d3a);
-        label(hero, "ISLAND COOP    " + Install.VERSION + (Hashes.FIX_SHA.isEmpty() ? "   候选版" : "   403 修复版 2"), 13, 0xffa5e8bd, true, 0);
+        label(hero, "ISLAND COOP    " + Install.VERSION + (Hashes.FIX_SHA.isEmpty() ? "   候选版" : "   403 修复版 3"), 13, 0xffa5e8bd, true, 0);
         label(hero, "岛屿联机助手", 29, Color.WHITE, true, 6);
         label(hero, "卡牌生存 热带岛屿  v1.05ac\n每台手机安装一次 最多 4 人同玩 ", 15, 0xffd2e7df, false,
                 7);
@@ -103,7 +103,8 @@ public final class Main extends Activity {
             label(first, !Hashes.FIX_SHA.isEmpty()
                     ? "导出后用文件管理器安装岛屿联机框架助手\n"
                     + "在 Apps 选卡牌生存  先点准备并校验依赖\n"
-                    + "首次可能需要下载约 25 MB  校验不会修改游戏\n"
+                    + "首次下载约 25 MB  校验不会修改游戏\n"
+                    + "在线校验无需安装或存储权限  手动导入时才需文件访问\n"
                     + "首次授予游戏存储权限后完全退出再启动\n"
                     + "完成框架安装后进游戏主菜单  退出再回到这里"
                     : "导出后用文件管理器安装官方框架工具\n"
@@ -288,6 +289,7 @@ public final class Main extends Activity {
                             inform("框架修复工具已导出", "用文件管理器安装刚才保存的 APK\n"
                                     + "打开岛屿联机框架助手  选卡牌生存\n"
                                     + "先点准备并校验依赖  这一步不改游戏\n"
+                                    + "在线校验无需授予安装或存储权限\n"
                                     + "Patch 会清除游戏数据  请先确认存档和 OBB 备份可以恢复");
                         else if (installer)
                             inform("官方框架安装包已导出", "在文件管理器中打开刚保存的安装包\n"

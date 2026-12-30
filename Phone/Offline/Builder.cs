@@ -56,6 +56,8 @@ static partial class Builder
                 MethodReference m => Method(m),
                 FieldReference f when f.DeclaringType.FullName == Extra =>
                     app.GetType(Extra).Fields.Single(t => t.Name == f.Name),
+                FieldReference f when f.DeclaringType.FullName == "System.IntPtr" && f.Name == "Zero" => app.ImportReference(f),
+                FieldReference f when f.DeclaringType.FullName == "MelonLoader.Installer.Core.PatchArguments" => app.ImportReference(f),
                 TypeReference t => app.ImportReference(t),
                 ParameterDefinition a => target.Parameters[a.Index],
                 VariableDefinition v => body.Variables[v.Index],
@@ -134,10 +136,9 @@ static partial class Builder
         foreach (var i in code) il.InsertBefore(first, i);
     }
 
-    static void RemoveUnusedNetworkWorker(MethodDefinition moveNext)
+    static void DisableWorker(MethodDefinition moveNext)
     {
-        // No instances are created by the synchronous replacements. Throw on
-        // unexpected entry rather than retaining a second path to the network.
+        // Keep registrations, but retire workers replaced by synchronous helpers.
         var il = Rewrite(moveNext);
         il.Emit(OpCodes.Ldstr, "Offline installer");
         il.Emit(OpCodes.Newobj, moveNext.Module.ImportReference(typeof(InvalidOperationException)
@@ -154,7 +155,7 @@ static partial class Builder
         Instruction Call(string name) => Instruction.Create(OpCodes.Call, Find(ext, name));
         var original = app.GetType(Handler);
         var storage = compiled.GetType(Handler);
-        Require(storage.Methods.Count == 2, "Storage functions changed");
+        Require(storage.Methods.Count == 4, "Permission functions changed");
         foreach (var method in storage.Methods)
             ImportBody(app, method, Change(Find(original, method.Name)));
 
@@ -168,7 +169,7 @@ static partial class Builder
         warnings.Emit(OpCodes.Call, Find(caution, "set_AvailableWarnings"));
         warnings.Emit(OpCodes.Call, Find(ext, "WarningsReady"));
         warnings.Emit(OpCodes.Ret);
-        RemoveUnusedNetworkWorker(old);
+        DisableWorker(old);
 
         var runner = app.GetType(Utils + "PatchRunner");
         var finder = app.GetType(Utils + "UnityApplicationFinder");
@@ -176,14 +177,56 @@ static partial class Builder
         var source = app.GetType(Utils + "UnityApplicationFinder/Source");
         Require((int)source.Fields.Single(f => f.Name == "PackageManager").Constant == 1, "Unexpected APK source");
         var list = Change(State(finder, "Find"));
+        foreach (var reader in new[] { list,
+                     Change(State(app.GetType(Utils + "UnityVersionFinder"), "AndroidParseUnityVersion")) })
+        {
+            var current = reader.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "get_CurrentActivity");
+            current.Operand = Find(ext, "AppContext");
+        }
+        var location = Rewrite(Change(Find(game, "GetBackupDirectory")));
+        location.Emit(OpCodes.Ldarg_0);
+        location.Emit(OpCodes.Call, Find(game, "get_PackageName"));
+        location.Emit(OpCodes.Ldarg_0);
+        location.Emit(OpCodes.Call, Find(game, "get_Source"));
+        location.Emit(OpCodes.Call, Find(ext, "BackupFolder"));
+        location.Emit(OpCodes.Ret);
+        // Listing and checking files never require permission to install.
+        foreach (var browse in new[] { Change(Find(app.GetType(App + ".Views.MainPage"), ".ctor")),
+                    Change(State(app.GetType(App + ".ViewModels.MainPageViewModel"), "OnItemTapped")) })
+            browse.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "HaveRequired")
+                .Operand = Find(ext, "BrowseReady");
+        var enumerate = list.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "GetInstalledApplications");
+        enumerate.OpCode = OpCodes.Call;
+        enumerate.Operand = Find(ext, "FindTarget");
+        var files = list.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "GetFiles");
+        Require(files.Previous.Operand is MethodReference dir && dir.Name == "get_NativeLibraryDir", "Unexpected library lookup");
+        files.Previous.OpCode = OpCodes.Nop;
+        files.Previous.Operand = null;
+        files.Operand = Find(ext, "GameLibraries");
         var filter = list.Body.Instructions.Single(i => i.Operand is MethodReference m &&
             m.Name == "get_NativeLibraryDir" && i.Next.OpCode == OpCodes.Brfalse);
         filter.OpCode = OpCodes.Call;
         filter.Operand = Find(ext, "TargetDirectory");
+        var status = Change(Find(finder, "GetStatusFromInfo"));
+        var nativeFiles = status.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "GetFiles");
+        Require(nativeFiles.Previous.Operand is MethodReference getDir && getDir.Name == "get_NativeLibraryDir",
+                "Unexpected native status check");
+        nativeFiles.Previous.OpCode = OpCodes.Nop;
+        nativeFiles.Previous.Operand = null;
+        nativeFiles.Operand = Find(ext, "GameLibraries");
+        var nativePath = status.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "get_NativeLibraryDir");
+        nativePath.OpCode = OpCodes.Call;
+        nativePath.Operand = Find(ext, "TargetDirectory");
 
-        // Keep the log in the normal external location. Staging, including
-        // the two verified files, stays in this installer's private directory.
+        // Keep both logging paths app-specific. Reading Download is strictly
+        // optional, including when patching or restoring without a file grant.
         var begin = Change(State(runner, "Begin"));
+        foreach (var method in new[] { begin, Change(State(runner, "BeginRestore")) })
+            method.Body.Instructions.Single(i => i.Operand is MethodReference m &&
+                m.Name == "get_ExternalStorageDirectory").Operand = Find(ext, "LocalLogRoot");
+        var required = Rewrite(Change(Find(original, "HaveRequired")));
+        required.Emit(OpCodes.Call, Find(original, "CanInstallUnknownSources"));
+        required.Emit(OpCodes.Ret);
         var parent = begin.Body.Instructions.Single(x => (x.Operand as string) == "patch_temp").Previous;
         Require(parent.OpCode == OpCodes.Ldsfld && ((FieldReference)parent.Operand).Name == "_basePath", "Unexpected path");
         parent.OpCode = OpCodes.Call;
@@ -203,15 +246,64 @@ static partial class Builder
         load.Emit(OpCodes.Ldsfld, unityPath);
         load.Emit(OpCodes.Call, Find(ext, "Prepare"));
         load.Emit(OpCodes.Ret);
-        RemoveUnusedNetworkWorker(Change(State(runner, "DownloadMelonData")));
+        DisableWorker(Change(State(runner, "DownloadMelonData")));
 
         // GetUnityVersion completed in the original sequence before BackupAPKs.
-        Prepend(Change(Find(runner, "BackupAPKs")),
-            Instruction.Create(OpCodes.Ldsfld, runner.Fields.Single(f => f.Name == "_unityVersion")),
-            Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Callvirt, Find(game, "get_APKPaths")),
-            Call("CheckGame"));
-        Prepend(Change(Find(runner, "CallPatchCore")),
-            Instruction.Create(OpCodes.Ldsfld, dataPath), Instruction.Create(OpCodes.Ldsfld, unityPath), Call("CheckPair"));
+        var backup = Rewrite(Change(Find(runner, "BackupAPKs")));
+        backup.Emit(OpCodes.Ldsfld, runner.Fields.Single(f => f.Name == "_unityVersion"));
+        foreach (string name in new[] { "get_APKPaths", "get_Status", "GetBackupDirectory" })
+        {
+            backup.Emit(OpCodes.Ldarg_0);
+            backup.Emit(OpCodes.Callvirt, Find(game, name));
+        }
+        backup.Emit(OpCodes.Ldsfld, runner.Fields.Single(f => f.Name == "_logger"));
+        backup.Emit(OpCodes.Call, Find(ext, "SaveOriginal"));
+        backup.Emit(OpCodes.Ret);
+        DisableWorker(Change(State(runner, "BackupAPKs")));
+
+        var service = app.GetType(App + ".Platforms.Android.PackageInstallerService");
+        var result = Change(Find(service, "OnStartCommand"));
+        var stop = (MethodReference)result.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "StopSelf").Operand;
+        var dispatch = Rewrite(result);
+        dispatch.Emit(OpCodes.Ldarg_1);
+        dispatch.Emit(OpCodes.Call, Find(ext, "PackageResult"));
+        dispatch.Emit(OpCodes.Ldarg_0);
+        dispatch.Emit(OpCodes.Call, stop);
+        dispatch.Emit(OpCodes.Ldc_I4_2); // StartCommandResult.NotSticky
+        dispatch.Emit(OpCodes.Ret);
+
+        var installer = app.GetType(Utils + "APKInstaller");
+        var enter = Rewrite(Change(Find(installer, "Install")));
+        foreach (string name in new[] { "get_PackageName", "get_Source", "get_APKPaths", "GetBackupDirectory", "get_Status" })
+        {
+            enter.Emit(OpCodes.Ldarg_0);
+            enter.Emit(OpCodes.Ldfld, installer.Fields.Single(f => f.Name == "_data"));
+            enter.Emit(OpCodes.Callvirt, Find(game, name));
+        }
+        enter.Emit(OpCodes.Ldarg_1);
+        enter.Emit(OpCodes.Ldarg_0);
+        enter.Emit(OpCodes.Ldfld, installer.Fields.Single(f => f.Name == "_logger"));
+        enter.Emit(OpCodes.Ldtoken, service);
+        enter.Emit(OpCodes.Call, app.ImportReference(typeof(Type).GetMethod("GetTypeFromHandle")));
+        enter.Emit(OpCodes.Call, Find(ext, "RunInstall"));
+        enter.Emit(OpCodes.Ret);
+        foreach (string name in new[] { "Install", "InternalInstall", "UninstallPackage", "CheckPackageInstalled", "CheckPackageUninstalled" })
+        {
+            if (name != "Install") DisableWorker(Change(Find(installer, name)));
+            DisableWorker(Change(State(installer, name)));
+        }
+        var run = Rewrite(Change(Find(runner, "CallPatchCore")));
+        foreach (string name in new[] { "get_PackageName", "get_Source", "get_APKPaths", "get_Status", "GetBackupDirectory" })
+        {
+            run.Emit(OpCodes.Ldarg_0);
+            run.Emit(OpCodes.Callvirt, Find(game, name));
+        }
+        run.Emit(OpCodes.Ldsfld, dataPath);
+        run.Emit(OpCodes.Ldsfld, unityPath);
+        foreach (string name in new[] { "_tempPath", "_apkOutputPath", "_unityVersion", "_logger" })
+            run.Emit(OpCodes.Ldsfld, runner.Fields.Single(f => f.Name == name));
+        run.Emit(OpCodes.Call, Find(ext, "PatchGame"));
+        run.Emit(OpCodes.Ret);
 
         var vm = app.GetType(App + ".ViewModels.PatchAppPageViewModel");
         var check = Rewrite(Change(Find(vm, "SelectLocalDepsWithPatch")));
@@ -238,16 +330,30 @@ static partial class Builder
         ReplaceText(labels, "Patch with Local Unity Dependencies", direct ? "准备并校验依赖  不修改游戏" : "校验离线包  不修改游戏");
         ReplaceText(labels, "Restore Unpatched APK", "还原原版应用  不恢复存档");
         var alert = Change(State(page, "OnNavigatedTo"));
+        alert.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "GetFiles").Operand = Find(ext, "VisibleBackups");
         ReplaceText(alert, "Warning", "安装提醒");
         ReplaceText(alert, alert.Body.Instructions.Select(x => x.Operand as string)
             .Single(s => s != null && s.StartsWith("This app may have data", StringComparison.Ordinal)),
             direct ? "先点准备并校验依赖  首次需下载约 25 MB  这一步不会修改游戏  Patch 会重装游戏并清除游戏数据  请先确认存档和 OBB 备份可以恢复" :
             "请先点校验离线包  这一步不会修改游戏  选择 Patch 会重装游戏并清除游戏数据  安装器不会备份存档和 OBB  请先确认备份可以恢复");
         var permissions = Change(Find(app.Types.Single(t => t.Name == "PermissionSetupPageViewModel"), ".ctor"));
-        ReplaceText(permissions, "Manage All Files Permission", "存储权限");
-        ReplaceText(permissions, "Required to access storage data during patching.", "安卓 10 使用系统存储权限  安装前请确认存档备份可以恢复");
+        ReplaceText(permissions, "Manage All Files Permission", "手动导入文件  可选");
+        ReplaceText(permissions, "Required to access storage data during patching.", "仅在从 Download 导入时需要  安卓 11 起将请求所有文件访问权限  自动下载无需开启");
         ReplaceText(permissions, "Allow Unknown Sources", "安装应用权限");
         ReplaceText(permissions, "Required to install the patched game.", "仅在需要安装时开启  重装游戏会清除游戏数据");
+        if (!direct)
+        {
+            // The local package only writes app-specific logs and backups.
+            // Remove the obsolete storage row from the original MAUI page.
+            var rows = permissions.Body.Instructions;
+            var starts = rows.Where(i => i.Operand is MethodReference m && m.Name == "get_Permissions")
+                .Select(i => i.Previous).ToArray();
+            Require(starts.Length == 2 && starts.All(i => i.OpCode == OpCodes.Ldarg_0) &&
+                    starts[1].Previous.Operand is MethodReference add && add.Name == "Add", "Unexpected permission rows");
+            int row = rows.IndexOf(starts[0]);
+            while (rows[row] != starts[1]) rows.RemoveAt(row);
+            Require(!BodyText(permissions).Contains("AccessToAllFiles"), "Unexpected storage row");
+        }
         return changed;
     }
 
@@ -270,7 +376,7 @@ static partial class Builder
             }
         }
         var extra = after.GetType(Extra);
-        foreach (var m in extra.Methods)
+        foreach (var m in extra.Methods.Concat(after.GetType(Handler).Methods.Where(m => edited.Contains(m.FullName))))
         {
             if (m.Name == "ReadPageSize")
             {
@@ -278,7 +384,7 @@ static partial class Builder
                         m.PInvokeInfo.EntryPoint == "getpagesize", "Missing Android page size query");
                 continue;
             }
-            Require(m.HasBody && BodyText(m) == BodyText(Find(expected.GetType(Extra), m.Name)), "Unexpected linked code " + m);
+            Require(m.HasBody && BodyText(m) == BodyText(Find(expected.GetType(m.DeclaringType.FullName), m.Name)), "Unexpected linked code " + m);
             foreach (var i in m.Body.Instructions)
             {
                 if (i.Operand is MethodReference binding)
@@ -289,15 +395,42 @@ static partial class Builder
         }
         Require(!after.AssemblyReferences.Any(r => r.Name == "Island.Input" || r.Name == App), "Stray reference");
         var links = new List<string>();
+        bool direct = extra.Methods.Any(m => m.Name == "GetUnity");
+        int network = 0, storage = 0, visible = 0;
         foreach (var m in after.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
             foreach (var i in m.Body.Instructions)
+            {
+                if (i.Operand is MethodReference call)
+                {
+                    if (call.DeclaringType.FullName.StartsWith("System.Net.", StringComparison.Ordinal))
+                    {
+                        Require(direct && m.DeclaringType == extra && m.Name == "DownloadUnity" &&
+                            call.DeclaringType.FullName == "System.Net.Http.HttpClient" &&
+                            (call.Name == ".ctor" || call.Name == "GetStreamAsync"), "Unexpected network operation " + m);
+                        ++network;
+                    }
+                    if (call.Name == "get_ExternalStorageDirectory")
+                    {
+                        Require(direct && m.DeclaringType == extra && m.Name == "ManualCandidate",
+                                "Unexpected shared directory access " + m);
+                        ++storage;
+                    }
+                    if (call.Name == "GetInstalledApplications")
+                    {
+                        Require(m.DeclaringType == extra && m.Name == "ConfirmState", "Unexpected application list query " + m);
+                        ++visible;
+                    }
+                }
                 if (i.Operand is string s)
                 {
                     if (s.StartsWith("https://", StringComparison.Ordinal)) links.Add(s);
                     Require(!s.Contains("api.github.com") &&
                         !s.Contains("Retrieving release info from GitHub"), "Network reference remains");
                 }
-        bool direct = extra.Methods.Any(m => m.Name == "GetUnity");
+            }
+        Require(network == (direct ? 2 : 0) && storage == (direct ? 1 : 0) && visible == 1,
+                "Unexpected installer API counts");
+        Console.WriteLine($"APP_API_PASS networkCalls={network} sharedDirectory={storage} stateQuery={visible}");
         Require(direct ? links.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(new[] {
             "https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/2019.4.38/libunity.so.arm64-v8a",
             "https://raw.githubusercontent.com/LavaGang/Unity-Runtime-Libraries/499ad151080eed6125db0cbfb42440ba75a5a006/2019.4.38.zip"
@@ -317,6 +450,7 @@ static partial class Builder
         using var r = new DefaultAssemblyResolver();
         r.AddSearchDirectory("work");
         var settings = new ReaderParameters { AssemblyResolver = r };
+        LinkCore(args.Length == 0, settings);
         using var app = ModuleDefinition.ReadModule(Input, settings);
         using var compiled = ModuleDefinition.ReadModule("work/Island.Input.dll", settings);
         var changed = Link(app, compiled);

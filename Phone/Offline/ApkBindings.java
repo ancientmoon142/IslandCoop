@@ -6,6 +6,13 @@ import android.app.Application;
 import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.ContentProvider;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentSender;
+import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import java.io.OutputStream;
 import java.util.zip.ZipFile;
 
 /** Link Android classes in a disposable ART process without running components. */
@@ -20,7 +27,38 @@ public final class ApkBindings {
         ++count;
     }
 
+    private static int api;
+
+    private static void method(Class<?> owner, String name, Class<?>... args) throws Exception {
+        owner.getMethod(name, args);
+        ++api;
+    }
+
+    private static void checkPublicApis(int sdk) throws Exception {
+        method(PackageManager.class, "canRequestPackageInstalls");
+        method(PackageManager.class, "getPackageInstaller");
+        method(PackageManager.class, "getApplicationInfo", String.class, int.class);
+        method(PackageManager.class, "getPackageInfo", String.class, int.class);
+        method(PackageInstaller.class, "createSession", PackageInstaller.SessionParams.class);
+        method(PackageInstaller.class, "openSession", int.class);
+        method(PackageInstaller.class, "abandonSession", int.class);
+        method(PackageInstaller.class, "uninstall", String.class, IntentSender.class);
+        method(PackageInstaller.Session.class, "openWrite", String.class, long.class, long.class);
+        method(PackageInstaller.Session.class, "fsync", OutputStream.class);
+        method(PackageInstaller.Session.class, "commit", IntentSender.class);
+        method(PackageInstaller.Session.class, "close");
+        method(PackageInstaller.SessionParams.class, "setInstallReason", int.class);
+        method(PendingIntent.class, "getService", Context.class, int.class, Intent.class, int.class);
+        method(Context.class, "getExternalFilesDir", String.class);
+        method(Intent.class, "getParcelableExtra", String.class);
+        method(Intent.class, "getIntExtra", String.class, int.class);
+        if (sdk >= 30)
+            method(android.os.Environment.class, "isExternalStorageManager");
+        System.out.println("PUBLIC_ANDROID_APIS_PASS " + api + " SDK " + sdk);
+    }
+
     public static void main(String[] args) throws Exception {
+        checkPublicApis(Integer.parseInt(args[2]));
         check("crc64818b1ddcdb7b3f6b.MainActivity", Activity.class);
         check("crc64818b1ddcdb7b3f6b.MainApplication", Application.class);
         check("crc6448a6655f794b3cca.PackageInstallerService", Service.class);

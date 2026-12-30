@@ -1,4 +1,4 @@
-岛屿联机框架助手  非官方测试版 2
+岛屿联机框架助手  非官方测试版 3
 2026年12月30日
 
 本包仅供 Android ARM64 卡牌生存 热带岛屿使用
@@ -6,10 +6,15 @@
 不包含游戏  不会自动操作游戏
 请先选准备并校验依赖  该按钮不会改动游戏
 首次需要从上游取得两份 Unity 依赖  共约 25 MB
-也可以把发布页链接的两个原文件放入 Download 保留原名
+自动下载无需授予存储权限  手动导入时把两个原文件原样放入 Download
+在 Permissions 选择手动导入文件  安卓 11 起需要所有文件访问权限  导入后可关闭
+仅校验依赖无需开启安装应用权限  实际安装或还原前请在 Permissions 中确认
 确认能恢复完整存档和 OBB 备份前请勿点 Patch
 手机端 Patch 会重装游戏并清除游戏数据
 还原原版应用不会还原存档
+请同时保留自己的游戏安装包  不要卸载仍有备份的框架助手
+未请求卸载时原游戏仍在  已完成卸载后取消安装可能需要手动重装
+如遇等待超时请先检查系统中的游戏状态  不会自动重试
 首次授予游戏存储权限后请完全退出再启动
 上游部分库只按 4 KB 对齐  16 KB 内存页机型可能无法启动
 框架包和警告列表已内置  不用查询 GitHub 版本接口
@@ -22,18 +27,24 @@ https://github.com/LemonLoader/MelonLoaderInstaller/tree/39cddc6e6d4c736d5210f1e
 See Installer-GPL.txt for the complete license and Inter.txt for the font
 Changes include private staging  bundled loader data and package warnings
 target filtering  compatibility checks  confirmation and local verification
-The Android 10 storage changes from our earlier test build are retained
-The application ID  label and signing identity have changed
-The upstream patch engine is unchanged
+Log files and backups use app-specific directories
+Direct downloads need no storage permission and manual import only reads files
+The application ID  label  permissions and signing identity have changed
+Only the target game is requested in package visibility queries
+The app stages every APK before requesting removal and checks system results
+The modified engine stops on missing dependencies and enables native extraction
+It uses a freshly generated signing identity and stops if generation fails
+It preserves existing microphone and debugging settings without adding either
 
 LemonLoader runtime 0.6.5.1
 https://github.com/LemonLoader/MelonLoader/releases/tag/0.6.5.1
 See Loader-LICENSE.txt and Loader-NOTICE.txt
 The redistributed archive is unmodified and includes the dotnet license
 and third party notices in its dotnet directory
-The installer stages a private copy for this game with two replacement files
+The installer keeps the original archive intact and replaces two files after
+extraction in its own working directory then adds the startup archive
 Island.Bootstrap.so contains the Android storage and asset copy changes
-Island.Generator.dll uses local libraries and checks their contents
+Island.Generator.dll verifies local libraries and disables remote entry points
 These changes are by IslandCoop contributors on 2026-12-30
 The upstream sources and our build scripts are in the source release
 https://github.com/LemonLoader/MelonLoader/tree/92fd9ea97f75b4f7bed7d3c0a489a257095cc9f1
@@ -51,4 +62,4 @@ https://github.com/LavaGang/Unity-Runtime-Libraries/tree/499ad151080eed6125db0cb
 Unity and all third party materials remain the property of their owners
 
 Corresponding source and build instructions
-https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test2
+https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test3

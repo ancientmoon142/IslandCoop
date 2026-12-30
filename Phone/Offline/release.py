@@ -8,13 +8,13 @@ import subprocess
 import tempfile
 import zipfile
 
-from bundle import COMBINED, FRAMEWORK, HERE, ROOT, RUNTIME_SUM, RUNTIME_ZIP, public_binary, sources
+from bundle import COMBINED, FRAMEWORK, HERE, ROOT, RUNTIME_SUM, RUNTIME_ZIP, full, public_binary, sources
 from Native.notices import verified as native_notices
-from audit import require
-from verify_release import digest, manifest, safe_members
+from audit import REQUIRED, audit_path, require
+from verify_release import NAME, digest, manifest, safe_members
 
-PAIR = "IslandCoop-Android-403-test2.zip"
-SOURCES = "IslandCoop-Framework-Fix-test2-source.zip"
+PAIR = "IslandCoop-Android-403-test3.zip"
+SOURCES = "IslandCoop-Framework-Fix-test3-source.zip"
 LITE = "IslandCoop-0.6.0-rc.1-android.apk"
 OLD_SOURCE = "IslandCoop-0.6.0-rc.1-source.zip"
 OLD = {
@@ -27,7 +27,7 @@ PAYLOADS = {
 }
 STARTUP = {
     "Island.Bootstrap.so": "63748015aff84ab142b0782cd58e03a2b95ccd77aedf535b6417d29b43b78bce",
-    "Island.Generator.dll": "db800339764604178d27a3ff3e0b579f9972d9d310b5d8b8e0d3b004bda5749c",
+    "Island.Generator.dll": "78f8a80443adfc0a624175746dff8d3a27ffed19de3ea6fa11dec14fe2a6b697",
     "NativeSources.zip": "f0a81e81d452ab60bf7a178f75863b94a21f2b142f3c9baad56f02b5eddde85d",
 }
 CERT = "SIGNING-CERT.crt"
@@ -119,6 +119,8 @@ def check_content(data):
         require(names == {FRAMEWORK, LITE, "START.txt", "LICENSE", "Sources/" + OLD_SOURCE,
                           "Sources/" + SOURCES, SUM}, "Unexpected pair content")
         require(z.read(SUM) == manifest({n: z.read(n) for n in names - {SUM}}), "Bad pair manifest")
+        require(z.read("START.txt").decode("utf-8-sig").replace("\r\n", "\n") == (HERE / "START.txt").read_text() and
+                z.read("LICENSE") == data["LICENSE"], "Wrong installation guide or license")
         require(z.read(FRAMEWORK) == data[FRAMEWORK] and z.read("Sources/" + SOURCES) == data[SOURCES],
                 "Mismatched public version")
         require(digest(z.read(LITE)) == OLD[LITE] and digest(z.read("Sources/" + OLD_SOURCE)) == OLD[OLD_SOURCE],
@@ -126,6 +128,22 @@ def check_content(data):
     with zipfile.ZipFile(io.BytesIO(data[SOURCES])) as z:
         files = safe_members(z, 8 * MIB)
         require(z.read(SUM) == manifest({n: z.read(n) for n in files - {SUM}}), "Source checksum mismatch")
+        installer = "LemonLoaderInstaller-" + full.REVISION + ".zip"
+        require(files == {SUM, "IslandCoop-source.zip", installer, RUNTIME_ZIP, "NativeSources.zip",
+                          "Inter-License.txt", "NOTICES.txt", "BUILD.md", "LICENSE"}, "Unexpected source bundle")
+        require(z.read("LICENSE") == data["LICENSE"] and digest(z.read("Inter-License.txt")) == full.FONT and
+                z.read("NOTICES.txt") == (HERE / "DIRECT.txt").read_bytes(), "Wrong third party notices")
+        with zipfile.ZipFile(io.BytesIO(z.read(installer))) as upstream:
+            entries = safe_members(upstream, 4 * MIB)
+            require(digest(manifest({n: upstream.read(n) for n in entries})) == full.SOURCE_SUM,
+                    "Missing or modified installer source")
+        with zipfile.ZipFile(io.BytesIO(z.read("IslandCoop-source.zip"))) as project:
+            entries = safe_members(project, 8 * MIB)
+            prefix = NAME + "/"
+            require({prefix + n for n in REQUIRED} <= entries, "Incomplete project source")
+            for name in entries:
+                require(name.startswith(prefix), "Unexpected source path")
+                audit_path(name[len(prefix):], project.read(name))
         require(z.read("NativeSources.zip") == crates, "Mismatched native sources and notices")
         with zipfile.ZipFile(io.BytesIO(z.read(RUNTIME_ZIP))) as upstream:
             entries = safe_members(upstream, MIB)

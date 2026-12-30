@@ -21,12 +21,12 @@ internal static partial class IslandOffline
     const string Unity = "E6702B179D0065B555DB2FC543FAE169DE40CCEFAF758CAAD3FC87510A79E245";
 
     const string LibraryFile = "UnityDependencies_2019.4.38.zip";
-    const string LibraryHash = "B33C40A830CC29C0816176EC509C1AD7EC08241AD7A65B1679984954B079342A";
+    internal const string LibraryHash = "B33C40A830CC29C0816176EC509C1AD7EC08241AD7A65B1679984954B079342A";
     const int LibrarySize = 1330231;
     const string GeneratorRoot = "MelonLoader/Dependencies/Il2CppAssemblyGenerator/";
-    const string GeneratorPath = GeneratorRoot + "Il2CppAssemblyGenerator.dll";
-    const string LibraryPath = GeneratorRoot + LibraryFile;
-    const string BootstrapPath = "native/libBootstrap.so";
+    internal const string GeneratorPath = GeneratorRoot + "Il2CppAssemblyGenerator.dll";
+    internal const string LibraryPath = GeneratorRoot + LibraryFile;
+    internal const string BootstrapPath = "native/libBootstrap.so";
     const string Bootstrap = "IslandOffline/Island.Bootstrap.so";
     const string Generator = "IslandOffline/Island.Generator.dll";
 
@@ -102,8 +102,8 @@ internal static partial class IslandOffline
         inspecting = false;
 #if DIRECT
         _ = PopupHelper.Alert(libraryStep
-            ? "启动依赖准备失败  未改动游戏  请把发布说明中的启动压缩包原样放到 Download 目录  检查同名文件和可用空间后重试"
-            : "框架或安装依赖准备失败  未改动游戏  请把发布说明中的 ARM64 文件原样放到 Download 目录  检查同名文件和可用空间后重试",
+            ? "启动依赖准备失败  未改动游戏  请把发布说明中的启动压缩包原样放到 Download 目录  在 Permissions 开启手动导入文件  检查可用空间后重试"
+            : "框架或安装依赖准备失败  未改动游戏  请把发布说明中的 ARM64 文件原样放到 Download 目录  在 Permissions 开启手动导入文件  检查可用空间后重试",
             "依赖准备失败", "返回");
 #else
         _ = PopupHelper.Alert("未改动游戏  请重新下载完整的离线安装器", "离线包校验失败", "返回");
@@ -115,6 +115,7 @@ internal static partial class IslandOffline
     public static void AskRestore()
     {
         if (inspecting || pending != null || PatchRunner.IsPatching) return;
+        if (!CanStartChange()) return;
         pending = new Func<string, Task>(Restore);
         try
         {
@@ -139,6 +140,7 @@ internal static partial class IslandOffline
     public static void Ask(Func<string, Task> run)
     {
         if (inspecting || pending != null || PatchRunner.IsPatching) return;
+        if (!CanStartChange()) return;
         pending = run;
         try
         {
@@ -172,8 +174,18 @@ internal static partial class IslandOffline
     public static string WorkRoot() => Application.Context.CacheDir.AbsolutePath;
 
     // The existing app enumerator skips packages for which this returns null.
-    public static string TargetDirectory(ApplicationInfo app) =>
-        app.PackageName == Game ? app.NativeLibraryDir : null;
+    public static string TargetDirectory(ApplicationInfo app)
+    {
+        if (app?.PackageName != Game) return null;
+        if (!string.IsNullOrEmpty(app.NativeLibraryDir)) return app.NativeLibraryDir;
+        bool unity = false, game = false;
+        foreach (var file in GameLibraries(app))
+        {
+            if (file == "libunity.so") unity = true;
+            if (file == "libil2cpp.so") game = true;
+        }
+        return unity && game ? "lib/arm64-v8a" : null;
+    }
 
     public static void CheckSelection(string package, int source, string customFile)
     {
@@ -190,18 +202,30 @@ internal static partial class IslandOffline
     {
         if (version != UnityVersion.Parse("2019.4.38f1"))
             throw new InvalidOperationException("Unity 版本不匹配  需要 2019 4 38 f1  已停止");
+        CheckArm64(paths);
+    }
+
+    static int CheckArm64(string[] paths)
+    {
         if (paths == null || paths.Length == 0)
             throw new InvalidOperationException("未找到游戏安装包");
-        bool il2cpp = false, unity = false;
-        foreach (string path in paths)
+        bool il2cpp = false;
+        int unity = -1;
+        for (int index = 0; index < paths.Length; ++index)
         {
-            using var stream = File.OpenRead(path);
+            using var stream = File.OpenRead(paths[index]);
             using var apk = new ZipArchive(stream, ZipArchiveMode.Read);
-            if (apk.GetEntry("lib/arm64-v8a/libil2cpp.so") != null) il2cpp = true;
-            if (apk.GetEntry("lib/arm64-v8a/libunity.so") != null) unity = true;
+            if (apk.GetEntry("lib/arm64-v8a/libil2cpp.so")?.Length > 0) il2cpp = true;
+            if (apk.GetEntry("lib/arm64-v8a/libunity.so")?.Length > 0)
+            {
+                if (unity >= 0)
+                    throw new InvalidDataException("多个安装包中含有同一 ARM64 游戏库  已停止");
+                unity = index;
+            }
         }
-        if (!il2cpp || !unity)
+        if (!il2cpp || unity < 0)
             throw new InvalidOperationException("未找到完整的 ARM64 游戏库  已停止");
+        return unity;
     }
 
     // All staging is under the installer's private cache directory. Verify
@@ -221,80 +245,64 @@ internal static partial class IslandOffline
         input.CopyTo(output);
     }
 
-    static string preparedHash;
-    static long preparedSize;
-
     public static void CheckPair(string data, string engine)
     {
-        if (preparedHash == null) throw new InvalidDataException("框架尚未准备完成");
-        CheckFile(data, preparedSize, preparedHash);
+        CheckFile(data, 32815796, Framework);
         CheckFile(engine, 23337756, Unity);
-    }
-
-    static void AddAsset(ZipArchive target, string name, string asset, bool replace)
-    {
-        var old = target.GetEntry(name);
-        if ((old != null) != replace) throw new InvalidDataException("框架目录不匹配");
-        old?.Delete();
-        using var input = Application.Context.Assets.Open(asset);
-        using var output = target.CreateEntry(name).Open();
-        input.CopyTo(output);
+        CheckFile(data + ".generator", GeneratorLength, GeneratorDigest);
+        CheckFile(data + ".bootstrap", BootstrapLength, BootstrapDigest);
+        CheckFile(data + ".libraries", LibrarySize, LibraryHash);
     }
 
     static void VerifyEntry(ZipArchive archive, string path, string digest)
     {
-        using var stream = archive.GetEntry(path).Open();
+        var item = archive.GetEntry(path);
+        if (item == null) throw new InvalidDataException("启动依赖缺失  已停止");
+        using var stream = item.Open();
         using var hash = SHA256.Create();
         if (Convert.ToHexString(hash.ComputeHash(stream)) != digest)
             throw new InvalidDataException("启动依赖校验失败  未开始安装");
     }
 
-    static void PrepareStartup(string path)
+    static void StageStartup(string path)
     {
-        // Update only a verified private staging copy of the loader archive.
-        // Read back all changed entries and bind the completed file to this run.
+        CopyAsset(Generator, path + ".generator");
+        CopyAsset(Bootstrap, path + ".bootstrap");
 #if DIRECT
-        using var libraries = File.OpenRead(GetLibraries());
-#endif
-        using (var target = new ZipArchive(File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None), ZipArchiveMode.Update))
-        {
-            AddAsset(target, GeneratorPath, Generator, true);
-            AddAsset(target, BootstrapPath, Bootstrap, true);
-#if DIRECT
-            if (target.GetEntry(LibraryPath) != null) throw new InvalidDataException("启动依赖重复");
-            using var output = target.CreateEntry(LibraryPath).Open();
-            libraries.CopyTo(output);
+        using var input = File.OpenRead(GetLibraries());
+        using var output = File.Open(path + ".libraries", FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        input.CopyTo(output);
 #else
-            AddAsset(target, LibraryPath, "IslandOffline/" + LibraryFile, false);
+        CopyAsset("IslandOffline/" + LibraryFile, path + ".libraries");
 #endif
-        }
-        using (var check = new ZipArchive(File.OpenRead(path), ZipArchiveMode.Read))
-        {
-            VerifyEntry(check, GeneratorPath, GeneratorDigest);
-            VerifyEntry(check, BootstrapPath, BootstrapDigest);
-            VerifyEntry(check, LibraryPath, LibraryHash);
-        }
-        using var data = File.OpenRead(path);
-        using var hash = SHA256.Create();
-        preparedSize = data.Length;
-        preparedHash = Convert.ToHexString(hash.ComputeHash(data));
     }
 
-    // This runs on the upstream Task.Run worker. Any error must propagate
-    // to PatchRunner.Begin and stop before the engine or package manager runs.
+    // The private directory is unique to this install attempt. The original
+    // loader ZIP remains byte identical before and after staging the inputs.
     public static Task<bool> Prepare(string data, string engine)
     {
-        CopyAsset("IslandOffline/melon_data.zip", data);
-        preparedHash = null;
-        CheckFile(data, 32815796, Framework);
+        var paths = new string[] { data, engine, data + ".generator", data + ".bootstrap", data + ".libraries" };
+        foreach (var path in paths)
+            if (File.Exists(path)) throw new IOException("暂存目录已有文件  请返回并重新准备");
+        try
+        {
+            CopyAsset("IslandOffline/melon_data.zip", data);
+            CheckFile(data, 32815796, Framework);
 #if DIRECT
-        WriteUnity(engine);
+            WriteUnity(engine);
 #else
-        CopyAsset("IslandOffline/unity-arm64.zip", engine);
+            CopyAsset("IslandOffline/unity-arm64.zip", engine);
 #endif
-        CheckFile(engine, 23337756, Unity);
-        PrepareStartup(data);
-        CheckPair(data, engine);
-        return Task.FromResult(true);
+            CheckFile(engine, 23337756, Unity);
+            StageStartup(data);
+            CheckPair(data, engine);
+            return Task.FromResult(true);
+        }
+        catch (Exception)
+        {
+            foreach (var path in paths)
+                try { File.Delete(path); } catch (Exception) { }
+            throw;
+        }
     }
 }

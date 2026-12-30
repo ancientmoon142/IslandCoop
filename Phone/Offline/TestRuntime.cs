@@ -14,7 +14,7 @@ using Android.Content.Res;
 using AssetRipper.Primitives;
 using MelonLoader.Installer.Core;
 
-class RuntimeTest
+partial class RuntimeTest
 {
     const string Utils = "MelonLoader.Installer.App.Utils.";
     const string Game = "com.winterspringgames.survivaljourney";
@@ -40,6 +40,17 @@ class RuntimeTest
         cache = Path.Combine(root, "unity-2019-4-38-arm64.cache");
         Directory.CreateDirectory(Path.GetDirectoryName(local));
         File.WriteAllBytes(local, new byte[] {1, 2});
+        Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.R;
+        Android.OS.Environment.IsExternalStorageManager = false;
+        Android.OS.Environment.SharedLookups = 0;
+        Check(Run("ManualCandidate",false)==null && Run("ManualCandidate",true)==null
+            && Android.OS.Environment.SharedLookups==0,"no permission skips shared storage even with existing files");
+        Android.OS.Environment.IsExternalStorageManager = true;
+        Android.OS.Environment.MissingVolume = true;
+        Check(Run("ManualCandidate",false)==null,"unmounted shared volume can use HTTPS");
+        Android.OS.Environment.MissingVolume = false;
+        Check((string)Run("ManualCandidate",false)==local,"Android 11 manual import after opt-in");
+        Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.Q;
         Refuse(() => Run("GetUnity"), typeof(InvalidDataException), "incomplete shared file without network fallback");
         Check(!File.Exists(cache) && new FileInfo(local).Length == 2, "invalid input is not cached or overwritten");
         using (var f = File.OpenWrite(local)) f.SetLength(23337616);
@@ -57,7 +68,12 @@ class RuntimeTest
         if (Environment.GetEnvironmentVariable("CSTI_LIVE_UNITY") == "1")
         {
             Console.WriteLine("Fetching the pinned dependency from the direct upstream URL");
+            Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.R;
+            Android.OS.Environment.IsExternalStorageManager = false;
+            Android.OS.Environment.SharedLookups = 0;
             var fresh = (string)Run("GetUnity");
+            Check(Android.OS.Environment.SharedLookups==0,"live engine download without shared file access");
+            Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.Q;
             Check(fresh == cache && new FileInfo(cache).Length == 23337616, "live HTTPS fetch and cache");
             File.Move(cache, local);
         }
@@ -83,7 +99,12 @@ class RuntimeTest
         Refuse(() => Run("ReadBounded", cut, Stream.Null, noCancel, true), typeof(InvalidDataException), "interrupted startup ZIP");
         if (Environment.GetEnvironmentVariable("CSTI_LIVE_UNITY") == "1")
         {
+            Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.R;
+            Android.OS.Environment.IsExternalStorageManager = false;
+            Android.OS.Environment.SharedLookups = 0;
             var fresh = (string)Run("GetLibraries");
+            Check(Android.OS.Environment.SharedLookups==0,"live startup download without shared file access");
+            Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.Q;
             Check(fresh == libraryCache && new FileInfo(libraryCache).Length == 1330231, "live startup HTTPS fetch and cache");
             File.Move(libraryCache, libraryLocal);
         }
@@ -110,11 +131,16 @@ class RuntimeTest
         Check(HashFile(libraryLocal) == HashFile(libraryCache), "manual import with original upstream ZIP name");
         using (var f = File.OpenWrite(libraryCache)) f.WriteByte(0);
         Check(HashFile((string)Run("GetLibraries")) == LibraryHash, "repair damaged same length startup ZIP cache");
+        Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.R;
+        Android.OS.Environment.IsExternalStorageManager = false;
+        Android.OS.Environment.SharedLookups = 0;
         File.Delete(libraryLocal);
         Check(new FileInfo((string)Run("GetLibraries")).Length == 1330231, "reuse startup cache after source is removed");
         File.Delete(local);
         var fromCache = (string)Run("GetUnity");
         Check(new FileInfo(fromCache).Length == 23337616 && !File.Exists(local), "reuse verified cache with no local input");
+        Check(Android.OS.Environment.SharedLookups==0,"revoking shared file access after import preserves both caches");
+        Android.OS.Build.VERSION.SdkInt = Android.OS.BuildVersionCodes.Q;
     }
     static object Call(Type t, string name, params object[] args) =>
         t.GetMethod(name, Flags).Invoke(null, args);
@@ -180,6 +206,16 @@ class RuntimeTest
                   "retry imports only the missing dependency");
         }
 
+        var manager = Android.Content.PM.PackageManager.Instance;
+        manager.Allowed=false;
+        Tap("PatchWithoutLocalDeps");
+        Check(Page.Questions == 0 && Page.Title=="安装权限未确认" && Page.Message.Contains("未改动游戏"),
+              "patch stops before backup dialog without install grant");
+        Tap("RestoreUnpatchedAPK");
+        Check(Page.Questions == 0 && helper.GetField("pending", Flags).GetValue(null)==null,
+              "restore stops before backup dialog without install grant");
+        manager.Allowed=true;
+
         // Exercise the real button, answering cancel. Do not invoke DoPatch.
         Tap("PatchWithoutLocalDeps");
         Tap("PatchWithoutLocalDeps");
@@ -221,7 +257,7 @@ class RuntimeTest
         void IPatchLogger.Log(string line) => LogMessage(line);
     }
 
-    // Exercise the three unmodified dependency readers against private
+    // Exercise the packaged dependency readers against private
     // scratch files. No target path, signer, package or game is supplied.
     static void ReadCore(string root, string data, string unity)
     {
@@ -238,7 +274,11 @@ class RuntimeTest
             return (bool)type.GetMethod("Run", Flags).Invoke(step, new object[] { core });
         }
         if (!File.Exists(unity)) throw new InvalidDataException("Local data missing");
-        Check(Read("DownloadUnityDeps") && log.Last.Contains("local Unity dependencies"), "upstream engine uses local dependencies");
+        options.UnityDependenciesPath = Path.Combine(root, "evicted.bin");
+        Check(!Read("DownloadUnityDeps") && log.Last.Contains("已丢失"), "missing stage stops without network fallback");
+        Check(!Read("ExtractUnityLibs"), "evicted engine stops before extraction");
+        options.UnityDependenciesPath = unity;
+        Check(Read("DownloadUnityDeps") && log.Last.Contains("local Unity dependencies"), "engine uses local dependencies");
         Check(Read("ExtractDependencies") && File.Exists(Path.Combine(root, "lemon_data", "MelonLoader/net8/MelonLoader.dll")),
               "original framework extraction");
         Check(Read("ExtractUnityLibs"), "original Unity dependency extraction");
@@ -293,6 +333,8 @@ class RuntimeTest
 
     static void Execute(string[] args)
     {
+        if (Environment.GetEnvironmentVariable("CSTI_TEST_PIPELINE")=="1" && args.Length!=2)
+            throw new ArgumentException("Run the synthetic pipeline without a game sample");
         string root = Environment.GetEnvironmentVariable("OFFLINE_TEST_ROOT");
         if (string.IsNullOrEmpty(root) || Directory.GetFileSystemEntries(root).Length != 0) throw new IOException();
         using var apk = ZipFile.OpenRead(args[0]);
@@ -338,25 +380,16 @@ class RuntimeTest
         void Prepare() => ((Task)Call(runner, "PrepareAssets", (object)null)).GetAwaiter().GetResult();
         Prepare();
         Run("CheckPair", data, engine);
-        Check(new FileInfo(data).Length > 32815796 && new FileInfo(engine).Length == 23337756,
+        Check(new FileInfo(data).Length == 32815796 && new FileInfo(engine).Length == 23337756,
               "original PrepareAssets stages both verified dependencies offline");
+        Check(HashFile(data)==Checksum(apk.GetEntry("assets/IslandOffline/melon_data.zip")), "original loader ZIP is byte identical after staging");
         using (var z = ZipFile.OpenRead(data))
-        {
-            Check(z.Entries.Count == 437 && z.GetEntry("MelonLoader/net8/MelonLoader.dll") != null, "loader data structure");
-            using var source = new ZipArchive(apk.GetEntry("assets/IslandOffline/melon_data.zip").Open(), ZipArchiveMode.Read);
-            int preserved = 0;
-            foreach (var old in source.Entries)
-            {
-                if (old.FullName == "native/libBootstrap.so" || old.FullName == GeneratorDir + "Il2CppAssemblyGenerator.dll") continue;
-                if (Checksum(old) != Checksum(z.GetEntry(old.FullName))) throw new InvalidDataException(old.FullName);
-                preserved++;
-            }
-            Check(preserved == 434, "all other 434 framework entries preserved");
-        }
+            Check(z.Entries.Count == 436 && z.GetEntry("MelonLoader/net8/MelonLoader.dll") != null, "loader data structure");
         using (var z = ZipFile.OpenRead(engine))
             Check(z.Entries.Count == 1 && z.GetEntry("arm64-v8a/libunity.so").Length == 23337616, "local Unity dependency layout");
         Refuse(Prepare, typeof(IOException), "existing file is never silently overwritten");
-        foreach (var path in new[] { data, engine })
+        var staged = new[] { data, engine, data+".libraries", data+".bootstrap", data+".generator" };
+        foreach (var path in staged)
         {
             using var f = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
             f.Position = 256;
@@ -370,26 +403,40 @@ class RuntimeTest
             f.Flush();
         }
         Run("CheckPair", data, engine);
-        File.Delete(engine);
-        File.Delete(data);
+        foreach (var path in staged) File.Delete(path);
         foreach (var name in BundleCases())
         {
             AssetManager.Bad = name;
             Refuse(Prepare, name == "absent" ? typeof(FileNotFoundException) : typeof(InvalidDataException), "incomplete bundled file " + name);
-            File.Delete(engine);
-            File.Delete(data);
+            Check(!Array.Exists(staged,File.Exists), "failed attempt leaves no incomplete input "+name);
         }
         AssetManager.Bad = null;
         Prepare();
         Check(File.Exists(engine), "retry from clean staging");
         ReadCore(root, data, engine);
+        using (var z = ZipFile.OpenRead(data))
+        {
+            int preserved = 0;
+            foreach (var old in z.Entries)
+            {
+                if (old.FullName == "native/libBootstrap.so" || old.FullName == GeneratorDir + "Il2CppAssemblyGenerator.dll") continue;
+                string file = Path.Combine(root,"lemon_data",old.FullName);
+                if (old.Name.Length==0 ? !Directory.Exists(file) : Checksum(old)!=HashFile(file))
+                    throw new InvalidDataException(old.FullName);
+                ++preserved;
+            }
+            Check(preserved == 434, "all other 434 framework entries preserved");
+        }
+        Check(!File.Exists(data+".libraries") && !File.Exists(data+".generator") && !File.Exists(data+".bootstrap"),
+              "verified runtime files consumed once");
         CheckLayout(root);
+        InstallTests(assembly, root);
         var version = UnityVersion.Parse("2019.4.38f1");
         string Make(string file, params string[] entries)
         {
             var path = Path.Combine(root,file);
             using var z = ZipFile.Open(path,ZipArchiveMode.Create);
-            foreach (var name in entries) z.CreateEntry(name);
+            foreach (var name in entries) { using var entry = z.CreateEntry(name).Open(); entry.WriteByte(1); }
             return path;
         }
         string il = Make("base.apk", "lib/arm64-v8a/libil2cpp.so");
@@ -397,6 +444,10 @@ class RuntimeTest
         string unknown = Make("wrong.apk", "lib/x86/libil2cpp.so", "lib/x86/libunity.so");
         Run("CheckGame", version, new[] { il, split });
         Check(true, "ARM64 split package metadata accepted");
+        var choice=(PatchArguments)Run("PatchLayout",(object)new[]{il,unknown,split});
+        Check(choice.IsSplit && choice.LibraryApkPath==split && choice.TargetApkPath==il &&
+            choice.ExtraSplitApkPaths.Length==1 && choice.ExtraSplitApkPaths[0]==unknown,
+            "select unnamed ARM64 split by contents");
         Refuse(() => Run("CheckGame", version, new[] { unknown }), typeof(InvalidOperationException), "wrong ABI");
         Refuse(() => Run("CheckGame", version, new[] { il }), typeof(InvalidOperationException), "missing Unity library");
         foreach (var wrong in new[] { "2019.4.37f1", "2019.4.38f2", "2020.3.10f1" })
@@ -417,7 +468,7 @@ class RuntimeTest
                          .GetAwaiter().GetResult();
             Check(actual == version, "original UnityVersionFinder reads local game metadata 2019.4.38f1");
             Run("CheckGame", actual, new[] { args[2] });
-            Check(true, "local ARM64 game index read only");
+            Check((int)Run("CheckSet", new[] { args[2] }, false) > 0, "local ARM64 game index and version read only");
         }
         Console.WriteLine((direct ? "DIRECT_RUNTIME_PASS " : "OFFLINE_RUNTIME_PASS ") + count);
     }

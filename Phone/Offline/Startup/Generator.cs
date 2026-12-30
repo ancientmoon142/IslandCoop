@@ -54,6 +54,42 @@ static partial class Builder
         var setup = Find(pkg, "Setup");
         var unity = gen.GetType(Root + "Packages.UnityDependencies");
         var needed = Find(unity, "ShouldSetup");
+        var changed = new System.Collections.Generic.HashSet<string> {
+            run.FullName, setup.FullName, needed.FullName, initialize.FullName, remoteSetup.FullName
+        };
+        // Keep the public and internal signatures but also close every legacy
+        // network entry point, even if another code path calls it directly.
+        void LocalOnly(MethodDefinition method)
+        {
+            changed.Add(method.FullName);
+            var body = Rewrite(method);
+            if (method.ReturnType.FullName == "System.Boolean") body.Emit(OpCodes.Ldc_I4_0);
+            else Require(method.ReturnType.FullName == "System.Void", "Unexpected remote result " + method);
+            body.Emit(OpCodes.Ret);
+        }
+        LocalOnly(Find(core, "TryDownloadPreGenerated"));
+        LocalOnly(Find(gen.GetType(Root + "FileHandler"), "Download"));
+        LocalOnly(Find(remote, "Contact"));
+        LocalOnly(Find(remote, "ContactHosts"));
+        LocalOnly(Find(gen.GetType(Root + "RemoteAPI/DefaultHostInfo/Melon"), ".cctor"));
+        LocalOnly(gen.GetType(Root + "Core/<>c").Methods.Single(m => m.Name.StartsWith("<OnInitialize>b__", StringComparison.Ordinal)));
+        var network = Find(gen.GetType(Root + "Extensions"), "DownloadFile");
+        changed.Add(network.FullName);
+        var reject = Rewrite(network);
+        reject.Emit(OpCodes.Ldstr, "Local generator has no network transport");
+        reject.Emit(OpCodes.Newobj, gen.ImportReference(typeof(InvalidOperationException).GetConstructor(new[] { typeof(string) })));
+        reject.Emit(OpCodes.Throw);
+        // PackageBase.Setup tests for a non-empty URL even in offline mode.
+        // Leave only relative filenames, never an upstream address.
+        var unityInit = Find(unity, ".ctor");
+        var pluginInit = Find(gen.GetType(Root + "Packages.Cpp2IL_StrippedCodeRegSupport"), ".ctor");
+        changed.Add(unityInit.FullName);
+        changed.Add(pluginInit.FullName);
+        ReplaceText(unityInit, "https://github.com/LavaGang/Unity-Runtime-Libraries/raw/master/", "");
+        ReplaceText(pluginInit, "https://github.com/SamboyCoding/", "");
+        foreach (var field in gen.GetTypes().SelectMany(t => t.Fields))
+            if (field.IsLiteral && field.Constant is string url && url.StartsWith("https://", StringComparison.Ordinal))
+                field.Constant = "";
         foreach (var method in new[] {run, setup})
         {
             var branches = method.Body.Instructions.Where(i => i.OpCode == OpCodes.Call &&
@@ -100,7 +136,6 @@ static partial class Builder
         using var input = ModuleDefinition.ReadModule(new MemoryStream(original.ToArray()));
         Require(!result.AssemblyReferences.Any(r => r.Name == "Island.RuntimeInput" || r.Name == result.Assembly.Name.Name),
                 "Stray generator input binding");
-        string[] changed = { run.FullName, setup.FullName, needed.FullName, initialize.FullName, remoteSetup.FullName };
         int count = 0;
         foreach (var type in input.GetTypes())
         foreach (var method in type.Methods.Where(m => m.HasBody))
@@ -113,8 +148,12 @@ static partial class Builder
         var policy = Find(result.GetType(unity.FullName), "OnProcess");
         Require(!policy.IsNewSlot && policy.IsVirtual, "Processing override missing");
         Require(!result.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody)
-            .SelectMany(m => m.Body.Instructions).Any(i => i.Operand is MethodReference m && (m.Name == "get_OfflineMode" || m.Name == "set_ServerCertificateCustomValidationCallback")),
+            .SelectMany(m => m.Body.Instructions).Any(i =>
+                i.Operand is MethodReference m && (m.Name == "get_OfflineMode" ||
+                    m.DeclaringType.FullName.StartsWith("System.Net.", StringComparison.Ordinal)) ||
+                i.Operand is string s && (s.StartsWith("https://", StringComparison.Ordinal) ||
+                    s.StartsWith("http://", StringComparison.Ordinal))),
             "Runtime still configures optional connectivity");
-        Console.WriteLine($"GENERATOR_LINK_PASS existing={count} changed={changed.Length} pinned offline checks=3");
+        Console.WriteLine($"GENERATOR_LINK_PASS existing={count} changed={changed.Count} pinned offline checks=3 network=0");
     }
 }

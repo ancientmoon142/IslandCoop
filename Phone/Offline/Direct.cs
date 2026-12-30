@@ -14,7 +14,6 @@ internal static partial class IslandOffline
 {
     const string EngineFile = "libunity.so.arm64-v8a";
     const string EngineUrl = "https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/2019.4.38/" + EngineFile;
-    const string EngineHash = "978553704C68362AD88306F28D42B1EACC33C522DAAB559DABD92BE16A9334FC";
     const int EngineSize = 23337616;
 
     const string LibraryUrl = "https://raw.githubusercontent.com/LavaGang/Unity-Runtime-Libraries/499ad151080eed6125db0cbfb42440ba75a5a006/2019.4.38.zip";
@@ -62,6 +61,20 @@ internal static partial class IslandOffline
         ReadBounded(body, output, timeout.Token, libraries);
     }
 
+    static string ManualCandidate(bool libraries)
+    {
+        // Do not even query shared storage on the normal HTTPS path.
+#pragma warning disable CS0436
+        if (!AndroidPermissionHandler.HasAccessToAllFiles()) return null;
+#pragma warning restore CS0436
+        string root = Android.OS.Environment.ExternalStorageDirectory?.AbsolutePath;
+        if (string.IsNullOrEmpty(root)) return null;
+        string downloads = Path.Combine(root, "Download");
+        string local = Path.Combine(downloads, libraries ? LibraryFile : EngineFile);
+        if (libraries && !File.Exists(local)) local = Path.Combine(downloads, LibraryOriginal);
+        return File.Exists(local) ? local : null;
+    }
+
     static string GetDependency(bool libraries)
     {
         libraryStep = libraries;
@@ -73,9 +86,7 @@ internal static partial class IslandOffline
             try { CheckFile(cache, size, digest); return cache; }
             catch (InvalidDataException) { File.Delete(cache); }
         }
-        string downloads = Path.Combine(Android.OS.Environment.ExternalStorageDirectory.AbsolutePath, "Download");
-        string local = Path.Combine(downloads, libraries ? LibraryFile : EngineFile);
-        if (libraries && !File.Exists(local)) local = Path.Combine(downloads, LibraryOriginal);
+        string local = ManualCandidate(libraries);
         // Never write to shared storage. Keep valid cached files across failures
         // of the other download. A killed process leaves an untrusted cache
         // that must pass the same size and digest checks on the next launch.
@@ -85,7 +96,7 @@ internal static partial class IslandOffline
             using (var output = File.Open(cache, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 created = true;
-                if (File.Exists(local))
+                if (local != null)
                 {
                     using var input = File.OpenRead(local);
                     if (input.Length != size) throw new InvalidDataException("Unity 文件大小不符");

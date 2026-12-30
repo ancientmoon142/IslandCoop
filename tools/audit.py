@@ -38,6 +38,7 @@ REQUIRED = {
     "Phone/src/Export.java", "Phone/Framework.txt", "Phone/Inter-License.txt", "Phone/full.py",
     *{"Phone/Offline/" + path for path in (
         "ApkBindings.java", "Assets.cs", "Builder.cs", "Direct.cs", "Fixture.cs", "Storage.cs",
+        "CoreLink.cs", "CoreTests.cs", "StagedRuntime.cs", "Install.cs", "Packages.cs", "InstallFixture.cs", "InstallTests.cs",
         "TestRuntime.cs", "Tests.cs", "DIRECT.txt", "NOTICE.txt", "README.md", "bundle.py",
         "compile.sh", "package.py", "prepare.sh", "sign.sh", "test-art.sh", "test.sh", "unpack.py",
         "release.py", "RELEASE.md", "START.txt",

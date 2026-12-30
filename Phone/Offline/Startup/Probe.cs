@@ -81,6 +81,22 @@ sealed class Probe : HttpMessageHandler
         if (module.GetType(Ns + "IslandRuntime") != null)
         {
             status = HttpStatusCode.Forbidden;
+            var marker = Path.Combine(root, "keep.txt");
+            File.WriteAllText(marker, "keep");
+            var host = module.GetType(Ns + "RemoteAPI", true);
+            host.GetMethod("Contact", All).Invoke(null, null);
+            host.GetMethod("ContactHosts", All).Invoke(null, null);
+            Require(!(bool)core.GetMethod("TryDownloadPreGenerated", All).Invoke(null, new object[]{"sample"}) &&
+                !File.Exists(Path.Combine(root, "Pregenerated.zip")) && count == 0, "legacy remote lookups disabled even on direct invocation");
+            const string testUrl = "https://example.invalid/fixture";
+            Require(!(bool)module.GetType(Ns + "FileHandler", true).GetMethod("Download", All)
+                .Invoke(null, new object[]{testUrl, marker}) && File.ReadAllText(marker) == "keep" && count == 0,
+                "legacy file downloader cannot remove existing file");
+            bool refused = false;
+            try { module.GetType(Ns + "Extensions", true).GetMethod("DownloadFile", All)
+                    .Invoke(null, new object[]{client, testUrl, marker}); }
+            catch (TargetInvocationException error) when (error.InnerException is InvalidOperationException) { refused=true; }
+            Require(refused && File.ReadAllText(marker) == "keep" && count == 0, "direct legacy transport cannot issue a request");
             Require(!Setup() && count == 0, "missing input stops before any network call");
             File.WriteAllText(file, "incomplete");
             Require(!Setup() && count == 0 && !Directory.Exists(modules), "reject partial input");

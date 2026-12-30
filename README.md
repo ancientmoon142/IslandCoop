@@ -14,8 +14,8 @@
 | --- | --- | --- |
 | 给全队准备 | [整队合集 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-team.zip) | 解压后先看 START.txt 电脑用 PC 目录 手机用 Android 里的 APK |
 | 只用电脑 | [电脑整合包 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-win-linux.zip) | 自带安装程序 BepInEx 5 x64 和插件 |
-| 手机新安装或遇到 403 | [安卓 403 修复整合助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test2/IslandCoop-Android-403-test2.apk) | 含联机模组和非官方框架修复工具 首次另取两份 Unity 依赖 共约 25 MB |
-| 已有助手遇到 403 | [单独框架修复工具 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test2/IslandCoop-Framework-Fix-test2.apk) | 安装后在 Apps 选游戏 点准备并校验依赖 |
+| 手机新安装或遇到 403 | [安卓 403 修复整合助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test3/IslandCoop-Android-403-test3.apk) | 含联机模组和非官方框架修复工具 首次另取两份 Unity 依赖 共约 25 MB |
+| 已有助手遇到 403 | [单独框架修复工具 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test3/IslandCoop-Framework-Fix-test3.apk) | 安装后在 Apps 选游戏 点准备并校验依赖 |
 | 需要原版框架安装器 | [安卓整合助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android-full.apk) | 含模组和可导出的原版 LemonLoader 安装工具 |
 | 电脑已有兼容框架 | [仅电脑插件 ZIP](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-plugin-only.zip) | 复制插件并保留已有框架 |
 | 手机已有框架 | [安卓轻量助手 APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android.apk) | 检查目录后安装模组 |
@@ -58,6 +58,8 @@ WINEDLLOVERRIDES="winhttp.dll=n,b" %command%
 
 **原版安装器遇到 403 rate limit exceeded**  这是查询发布版本时的限流  发生在重装游戏之前  关闭该安装器  已有联机助手时只下载上面的单独修复工具  不用再导出旧的官方工具
 
+测试版 3 在线校验依赖时无需授予安装或存储权限  手动从 Download 导入时才需要在 Permissions 开启文件访问  如要安装或还原  请先保留原版安装包  确认存档和 OBB 能恢复  再到 Permissions 检查安装应用权限  系统提示超时或取消时先核对游戏是否仍在  不会自动重试
+
 1. Android 10 起 ARM64 目标游戏 v1.05ac 框架 LemonLoader 0.6.5.1  已装匹配框架的玩家从第三步开始
 2. 新安装可在修复整合助手点 **导出框架修复工具**  用文件管理器安装导出的 APK  打开 **岛屿联机框架助手**  在 Apps 选卡牌生存  点 **准备并校验依赖**  校验不会改游戏  确认备份可恢复后再决定是否执行 Patch
 3. 首次授予游戏存储权限后完全退出再启动  进入主菜单后完全退出游戏 回助手选 **选择目录并检查** 选择内部存储中的 `MelonLoader` 目录 点 **安装联机模组**
@@ -65,7 +67,7 @@ WINEDLLOVERRIDES="winhttp.dll=n,b" %command%
 
 **已打过补丁且卡在首次启动**  出现 Failed to Download UnityDependencies 时先看下面的补救方法  无需为了下载失败重复重装  如果出现大内存页提醒请先取消安装  上游部分启动库在 16 KB 机型上仍有兼容风险
 
-[修复版详情和手动导入 Unity 依赖](Phone/Offline/README.md)　[修复版发布页](https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test2)　[手机速查](快速开始.txt)　[手动安装和交接恢复](使用说明.txt)
+[修复版详情和手动导入 Unity 依赖](Phone/Offline/README.md)　[修复版发布页](https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test3)　[手机速查](快速开始.txt)　[手动安装和交接恢复](使用说明.txt)
 
 ## 开局和组队
 

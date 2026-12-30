@@ -5,9 +5,9 @@
 升级前请先用旧版完成交接并取回物资    全队一起升级到协议 7
 
 一    安装岛屿联机助手
-首次安装可选修复整合助手 IslandCoop-Android-403-test2.apk
-原版安装器出现 403 且已有联机助手时只取 IslandCoop-Framework-Fix-test2.apk
-https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test2
+首次安装可选修复整合助手 IslandCoop-Android-403-test3.apk
+原版安装器出现 403 且已有联机助手时只取 IslandCoop-Framework-Fix-test3.apk
+https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test3
 已装好 LemonLoader 0.6.5.1 也可以用小包 IslandCoop-0.6.0-rc.1-android.apk
 
 二    首次配置框架
@@ -16,7 +16,9 @@ https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-te
 已有单独修复工具时直接安装    不需要再导出原版工具
 打开岛屿联机框架助手    在 Apps 选卡牌生存    点准备并校验依赖
 校验不会修改游戏    首次获取两个文件共约 25 MB    无法联网时看修复版发布页
-测试到校验成功即可停下    确认存档和 OBB 可恢复后再决定是否 Patch
+在线校验无需授予安装或存储权限    到此即可停下
+保留原版安装包    确认存档和 OBB 可恢复后再决定是否 Patch
+需要安装或还原时在 Permissions 检查安装应用权限    取消或超时后先检查游戏是否仍在
 使用旧版整合包且网络正常时也可在联机助手里导出官方框架安装包并联网配置
 https://github.com/LemonLoader/MelonLoader/wiki/Installation
 已装好匹配框架的玩家跳过这一步

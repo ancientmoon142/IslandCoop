@@ -19,8 +19,8 @@ from Native.notices import verified as native_notices
 from pack import archive, source
 from verify_release import manifest, safe_members
 
-FRAMEWORK = "IslandCoop-Framework-Fix-test2.apk"
-COMBINED = "IslandCoop-Android-403-test2.apk"
+FRAMEWORK = "IslandCoop-Framework-Fix-test3.apk"
+COMBINED = "IslandCoop-Android-403-test3.apk"
 RUNTIME_SUM = "ec796430ea8626d544976974d748b0ea3277230be697d951f2d03e7a7e701a18"
 RUNTIME_ZIP = "LemonLoader-" + RUNTIME_REVISION + ".zip"
 

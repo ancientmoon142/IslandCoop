@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 version=$(cat VERSION)
 case "${1:-}" in
     --full) output="IslandCoop-$version-android-full.apk" ;;
-    --fix) output="IslandCoop-Android-403-test2.apk" ;;
+    --fix) output="IslandCoop-Android-403-test3.apk" ;;
     "") output="IslandCoop-$version-android.apk" ;;
     *) echo "Usage  bash Phone/build.sh [--full or --fix]" >&2; exit 2 ;;
 esac
@@ -27,7 +27,7 @@ sources=""
 fix_sha=""
 if [ "${1:-}" = --fix ]; then
     python3 Phone/Offline/bundle.py --write "$tmp/assets"
-    fix_sha=$(sha256sum "$tmp/assets/IslandCoop-Framework-Fix-test2.apk" | cut -d' ' -f1)
+    fix_sha=$(sha256sum "$tmp/assets/IslandCoop-Framework-Fix-test3.apk" | cut -d' ' -f1)
     sources=$(sha256sum "$tmp/assets/Sources.zip" | cut -d' ' -f1)
 elif [ "${1:-}" = --full ]; then
     python3 Phone/full.py --write "$tmp/assets"
@@ -56,7 +56,7 @@ run_aapt2(){
 run_aapt2 compile --dir Phone/res -o "$tmp/resources.zip"
 manifest=Phone/AndroidManifest.xml
 if [ "${1:-}" = --fix ]; then
-    sed 's/android:versionCode="6001"/android:versionCode="6002"/' "$manifest" > "$tmp/AndroidManifest.xml"
+    sed 's/android:versionCode="6001"/android:versionCode="6003"/' "$manifest" > "$tmp/AndroidManifest.xml"
     manifest="$tmp/AndroidManifest.xml"
 fi
 run_aapt2 link -o "$tmp/base.apk" --manifest "$manifest" -I "$aaptjar" -A "$tmp/assets" "$tmp/resources.zip"
@@ -97,7 +97,7 @@ for name in CSTIModLoader IslandCoop; do unzip -p "$tmp/Coop.apk" "assets/$name.
 if [ "${1:-}" = --full ]; then
     python3 Phone/full.py --check "$tmp/Coop.apk"
 elif [ "${1:-}" = --fix ]; then
-    grep -Fq "versionCode='6002'" "$tmp/manifest"
+    grep -Fq "versionCode='6003'" "$tmp/manifest"
     python3 Phone/Offline/bundle.py --check "$tmp/Coop.apk"
 fi
 cp "$tmp/Coop.apk" "$p/$output"

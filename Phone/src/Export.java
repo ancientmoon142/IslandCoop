@@ -10,7 +10,7 @@ import java.security.NoSuchAlgorithmException;
 /** Stream an explicit local export and verify its SHA256 without buffering the APK. */
 final class Export {
     static final String INSTALLER = "LemonLoaderInstaller.apk";
-    static final String FIX = "IslandCoop-Framework-Fix-test2.apk";
+    static final String FIX = "IslandCoop-Framework-Fix-test3.apk";
     static final String SOURCES = "Sources.zip";
     static final String SHA = "fe0814833266800fb52927c7cfa3ccaff7da952bd77cb40f23b1251a24fb2c78";
     private static final int LIMIT = 64 * 1024 * 1024;

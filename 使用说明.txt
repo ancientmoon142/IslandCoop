@@ -12,13 +12,15 @@
 官方安装与风险说明 https://github.com/LemonLoader/MelonLoader/wiki/Installation
 手机首次安装可在 IslandCoop-0.6.0-rc.1-android-full.apk 内点导出官方框架安装包 从文件管理器安装导出的原版工具并联网配置框架 已配置框架时无需再次打补丁 框架准备好后先运行一次游戏到主菜单 再完全退出
 
-原版安装器在获取版本时出现 403 rate limit exceeded 可关闭并改用单独的 IslandCoop-Framework-Fix-test2.apk
+原版安装器在获取版本时出现 403 rate limit exceeded 可关闭并改用单独的 IslandCoop-Framework-Fix-test3.apk
 修复整合助手内点导出框架修复工具也可取得相同 APK  无需重复下载
-在岛屿联机框架助手的 Apps 中选择游戏  点准备并校验依赖  这一步不会更改游戏
+在岛屿联机框架助手的 Apps 中选择游戏  点准备并校验依赖  这一步不会更改游戏  在线校验无需授予安装或存储权限  从 Download 导入时才需要在 Permissions 开启手动导入文件
+实际安装或还原前请在 Permissions 检查安装应用权限  另存自己的原版安装包  不要卸载保存应用备份的框架助手
+取消或超时后请核对系统中的游戏状态  卸载完成后中断可能需要手动重装并恢复存档和 OBB
 两份依赖首次单独获取  共约 25 MB  校验通过不代表已经安装或备份  未确认存档与 OBB 可恢复时请勿 Patch 或还原
 首次授予游戏存储权限后完全退出再启动  出现大内存页提醒时建议取消安装
 已安装旧框架并遇到 Failed to Download UnityDependencies 时不要直接重装  先查看补救方法
-修复版下载和手动导入说明 https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test2
+修复版下载和手动导入说明 https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test3
 
 二　放入模组
 方法一　使用安卓整合助手 已装好框架也可用轻量助手 IslandCoop-0.6.0-rc.1-android.apk 助手为本地签名 最低系统 Android 10 请在系统文件选择器中选内部存储的 MelonLoader 文件夹 或其中的游戏包名目录 系统的目录授权允许本次操作访问选中目录 助手只处理本游戏的框架 模组和诊断记录 它没有声明网络或全盘存储权限 系统若不同意访问 可选手动复制

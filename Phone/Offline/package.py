@@ -22,7 +22,15 @@ PACKAGE = "local.island.coop.frameworkinstall" if DIRECT else "local.island.coop
 OLD = "MelonLoader Installer"
 LABEL = "岛屿联机框架助手  LemonLoader" if DIRECT else "岛屿联机离线框架  LemonLoader"
 SIGNATURE = {"META-INF/MELON.SF", "META-INF/MELON.RSA", "META-INF/MANIFEST.MF"}
-PERMISSIONS = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"}
+GAME = "com.winterspringgames.survivaljourney"
+QUERY_ALL = "android.permission.QUERY_ALL_PACKAGES"
+MEDIA_LOCATION = "android.permission.ACCESS_MEDIA_LOCATION"
+FOREGROUND = "android.permission.FOREGROUND_SERVICE"
+REMOVE = {QUERY_ALL, MEDIA_LOCATION, FOREGROUND, "android.permission.WRITE_EXTERNAL_STORAGE"}
+if not DIRECT:
+    REMOVE.update({"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
+                   "android.permission.READ_EXTERNAL_STORAGE",
+                   "android.permission.MANAGE_EXTERNAL_STORAGE"})
 if not __debug__:
     raise RuntimeError("Do not disable Python assertions")
 
@@ -60,9 +68,25 @@ def inputs():
     return assets
 
 
+def game_query(strings, line):
+    # Reuse the resource IDs of the existing name attribute and package string.
+    # The two unused permission slots are renamed after the input walk.
+    queries, package = strings.index(QUERY_ALL), strings.index("package")
+    game = strings.index(MEDIA_LOCATION)
+    android = strings.index("http://schemas.android.com/apk/res/android")
+
+    def tag(index, closing=False, attr=b""):
+        size = 24 if closing else 36 + len(attr)
+        head = struct.pack("<HHIIiiI", 0x103 if closing else 0x102, 16, size, line, -1, -1, index)
+        return head if closing else head + struct.pack("<6H", 20, 20, len(attr) // 20, 0, 0, 0) + attr
+
+    name = struct.pack("<IIIHBBI", android, strings.index("name"), game, 8, 0, 3, game)
+    return tag(queries) + tag(package, attr=name) + tag(package, True) + tag(queries, True)
+
+
 def installer_manifest(xml):
-    # Bump test2 and drop both network permissions in private mode. Keep all other
-    # permissions, providers, intents and all registration metadata unchanged.
+    # Keep the explicit system callback private and remove network permissions
+    # from the local build. Preserve names and component registrations.
     assert struct.unpack_from("<HHI", xml) == (3, 8, len(xml))
     kind, header, _, count, styles, flags, start = struct.unpack_from("<HHIIIII", xml, 8)
     assert (kind, header, styles, flags) == (1, 28, 0, 0)
@@ -76,6 +100,7 @@ def installer_manifest(xml):
     out = bytearray(xml[:8])
     removed = []
     bumped = False
+    service_private = False
     while pos < len(xml):
         kind, _, size = struct.unpack_from("<HHI", xml, pos)
         assert size >= 8 and pos + size <= len(xml)
@@ -86,45 +111,75 @@ def installer_manifest(xml):
             assert strings[struct.unpack_from("<I", xml, attr + 4)[0]] == "versionCode"
             assert struct.unpack_from("<iHBBI", xml, attr + 8) == (-1, 8, 0, 16, 1)
             buf = bytearray(xml)
-            struct.pack_into("<I", buf, attr + 16, 2)
+            struct.pack_into("<I", buf, attr + 16, 3)
             xml = bytes(buf)
             bumped = True
-        if not DIRECT and element == "uses-permission":
+        if element == "service" and size >= 76:
+            attr = pos + 36
+            if strings[struct.unpack_from("<I", xml, attr + 16)[0]] == "crc6448a6655f794b3cca.PackageInstallerService":
+                assert not service_private and struct.unpack_from("<HHH", xml, pos + 24) == (20, 20, 2)
+                attr += 20
+                assert strings[struct.unpack_from("<I", xml, attr + 4)[0]] == "exported"
+                assert struct.unpack_from("<iHBBI", xml, attr + 8) == (-1, 8, 0, 18, 0xffffffff)
+                buf = bytearray(xml)
+                struct.pack_into("<I", buf, attr + 16, 0)
+                xml = bytes(buf)
+                service_private = True
+        if element == "uses-permission":
             assert size >= 56
             value = strings[struct.unpack_from("<I", xml, pos + 52)[0]]
-            if value in PERMISSIONS:
+            if value in REMOVE:
                 assert struct.unpack_from("<HHI", xml, pos + size) == (0x103, 16, 24)
                 assert xml[pos + 16:pos + 24] == xml[pos + size + 16:pos + size + 24]
+                if value == QUERY_ALL:
+                    out.extend(game_query(strings, struct.unpack_from("<I", xml, pos + 8)[0]))
                 removed.append(value)
                 pos += size + 24
                 continue
         out.extend(xml[pos:pos + size])
         pos += size
-    assert bumped and (not removed if DIRECT else len(removed) == 2 and set(removed) == PERMISSIONS)
+    assert bumped and service_private and len(removed) == len(REMOVE) and set(removed) == REMOVE
+    # Rebuild only the UTF-16 pool. All pre-existing indices remain stable.
+    pool_size = struct.unpack_from("<I", out, 12)[0]
+    pool = bytearray(out[8:8 + start])
+    assert start == header + 4 * count
+    for index, label in enumerate(strings):
+        value = {QUERY_ALL: "queries", MEDIA_LOCATION: GAME}.get(label, label)
+        struct.pack_into("<I", pool, header + 4 * index, len(pool) - start)
+        data = value.encode("utf-16le")
+        pool.extend(struct.pack("<H", len(data) // 2) + data + bytes(2))
+    pool.extend(bytes(-len(pool) % 4))
+    struct.pack_into("<I", pool, 4, len(pool))
+    out[8:8 + pool_size] = pool
     struct.pack_into("<I", out, 4, len(out))
     assert out.count("1.0.0".encode("utf-16le")) == 1
-    return bytes(out).replace("1.0.0".encode("utf-16le"), "1.0.1".encode("utf-16le"))
+    return bytes(out).replace("1.0.0".encode("utf-16le"), "1.0.2".encode("utf-16le"))
 
 
 def store(source):
     # Android's .NET 8 assembly store supports raw managed images. Update the
-    # location table, verifying each of the other 146 inputs byte for byte.
+    # location table, verifying each of the other 145 inputs byte for byte.
     signature, version, count, _, storeid = struct.unpack_from("<5I", source)
     assert (signature, version, count, storeid) == (0x41424158, 1, 147, 0)
-    pos = 20 + 24 * 91
-    offset, length = struct.unpack_from("<II", source, pos)
-    assert unpack(getdata(source, 91)) == Path("work", APP + ".dll").read_bytes()
-    dll = Path("work/Island.App.dll").read_bytes()
-    aligned = (offset + 3) & ~3
-    blob = bytearray(source[:offset] + bytes(aligned - offset) + dll + source[offset + length:])
-    struct.pack_into("<II", blob, pos, aligned, len(dll))
+    replacements = {}
+    blob = bytearray(source)
+    for idx, name in ((90, "Core"), (91, "App")):
+        pos = 20 + 24 * idx
+        offset, length = struct.unpack_from("<II", blob, pos)
+        assert unpack(getdata(source, idx)) == Path("work", "MelonLoader.Installer." + name + ".dll").read_bytes()
+        dll = replacements[idx] = Path("work", "Island." + name + ".dll").read_bytes()
+        pad = (-offset) % 4
+        delta = pad + len(dll) - length
+        blob[offset:offset + length] = bytes(pad) + dll
+        for i in range(count):
+            p = 20 + 24 * i
+            x, n, d, dn, c, cn = struct.unpack_from("<6I", blob, p)
+            assert d == dn == c == cn == 0
+            if x > offset:
+                struct.pack_into("<I", blob, p, x + delta)
+        struct.pack_into("<II", blob, pos, offset + pad, len(dll))
     for i in range(count):
-        p = 20 + 24 * i
-        x, n, d, dn, c, cn = struct.unpack_from("<6I", source, p)
-        assert d == dn == c == cn == 0
-        if x > offset:
-            struct.pack_into("<I", blob, p, x + len(blob) - len(source))
-        assert getdata(blob, i) == (dll if i == 91 else getdata(source, i))
+        assert getdata(blob, i) == replacements.get(i, getdata(source, i))
     return bytes(blob)
 
 
@@ -179,6 +234,7 @@ def build(filename=None):
                 for path in out.namelist():
                     assert out.read(path) == (extra[path] if path in extra else transform(path, src.read(path))), path
                 Path("work/Packaged.dll").write_bytes(getdata(out.read(COMMON), 91))
+                Path("work/Packaged.Core.dll").write_bytes(getdata(out.read(COMMON), 90))
                 print("APK_CONTENT_PASS", len(out.namelist()), "entries and all framework files")
 
 

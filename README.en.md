@@ -14,8 +14,8 @@ The host can open a room alone
 | --- | --- |
 | Mixed group | [Team ZIP with both desktop and Android installers](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-team.zip) |
 | Windows x64 or Linux with Proton | [Desktop ZIP with BepInEx 5 x64](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-win-linux.zip) |
-| First Android setup or GitHub 403 | [Android helper APK with the unofficial framework fix](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test2/IslandCoop-Android-403-test2.apk) |
-| GitHub 403 with an existing helper | [Standalone framework fix APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test2/IslandCoop-Framework-Fix-test2.apk) |
+| First Android setup or GitHub 403 | [Android helper APK with the unofficial framework fix](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test3/IslandCoop-Android-403-test3.apk) |
+| GitHub 403 with an existing helper | [Standalone framework fix APK](https://github.com/ancientmoon142/IslandCoop/releases/download/lemonloader-offline-test3/IslandCoop-Framework-Fix-test3.apk) |
 | Original framework installer on Android ARM64 | [Full helper APK with the original framework installer](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android-full.apk) |
 | Existing BepInEx 5 x64 | [Desktop plugin only](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-plugin-only.zip) |
 | Existing LemonLoader 0.6.5.1 | [Small offline helper APK](https://github.com/ancientmoon142/IslandCoop/releases/download/v0.6.0-rc.1/IslandCoop-0.6.0-rc.1-android.apk) |
@@ -61,12 +61,15 @@ Use the standalone fix if you already have the mod helper
 For a new setup open the combined helper and choose **导出框架修复工具** to export the fixed installer
 Open the exported APK in the file manager
 In **岛屿联机框架助手** select the game under Apps and choose **准备并校验依赖**
-This verifies the dependencies without changing the game
-Use Patch only after confirming that the saves and OBB backups can be restored
+This verifies both files without changing the game or requiring storage or app installation permissions for the direct download
+Keep a copy of the original game installer and verify that you can restore your saves and OBB files before patching or restoring
+Check **安装应用权限** under Permissions for these operations
+If Android times out or you cancel a prompt check whether the game is still installed before trying again
 
-The unofficial [framework fix](https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test2) bundles the original loader data and avoids GitHub API calls
+The unofficial [framework fix](https://github.com/ancientmoon142/IslandCoop/releases/tag/lemonloader-offline-test3) bundles the original loader data and avoids GitHub API calls
 It verifies two pinned Unity downloads totaling about 25 MB and caches each one separately
-For offline setup put the [ARM64 file](https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/2019.4.38/libunity.so.arm64-v8a) and [startup archive](https://raw.githubusercontent.com/LavaGang/Unity-Runtime-Libraries/499ad151080eed6125db0cbfb42440ba75a5a006/2019.4.38.zip) in Download as `libunity.so.arm64-v8a` and `2019.4.38.zip` before verification
+For offline setup put the [ARM64 file](https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/2019.4.38/libunity.so.arm64-v8a) and [startup archive](https://raw.githubusercontent.com/LavaGang/Unity-Runtime-Libraries/499ad151080eed6125db0cbfb42440ba75a5a006/2019.4.38.zip) in Download as `libunity.so.arm64-v8a` and `2019.4.38.zip` then enable **手动导入文件** in Permissions before verification
+You can turn file access off after import
 The new generator checks local modules without contacting remote services
 If a previous install stops at Failed to Download UnityDependencies see the [existing install instructions](Phone/Offline/README.md) before considering a reinstall
 Fully exit and restart the game after granting storage access
