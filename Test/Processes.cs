@@ -4,6 +4,11 @@ using System.Net;
 using System.Diagnostics;
 public static partial class Tests
 {
+    // Emulated four-process cold starts can exceed a minute. Only a test
+    // harness can opt in and only during setup. Plugin timeouts are unchanged.
+    internal static int TestWait(int normal, bool startup) =>
+        startup && Environment.GetEnvironmentVariable("COOP_EMULATED_START") == "1" ? 120 : normal;
+
     // Each worker runs the shipping session in its own process and private data folder.
     // The files coordinate test barriers only. All game state goes over the real TCP socket.
     static void FourPlayer(string folder, int player)
@@ -43,6 +48,7 @@ public static partial class Tests
         void Pump(string stage, Func<bool> ready, bool hasSession = true)
         {
             var timer = Stopwatch.StartNew();
+            int limit = TestWait(40, stage is "listen" or "room verification" or "four connected");
             while (true)
             {
                 if (hasSession)
@@ -52,7 +58,7 @@ public static partial class Tests
                 }
                 if (ready())
                     return;
-                Check(timer.Elapsed.TotalSeconds < 40, "timeout at " + stage);
+                Check(timer.Elapsed.TotalSeconds < limit, "timeout at " + stage);
                 if (Directory.EnumerateFiles(folder, "error-*").Any())
                     throw new InvalidOperationException("peer failure at " + stage);
                 Thread.Sleep(35);

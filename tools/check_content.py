@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import zipfile
@@ -151,6 +152,23 @@ def catalogue(apk, layout):
     return records
 
 
+def cross_play(payload, source, target, count):
+    """Route the actual request and response frames in memory, never to logs."""
+    fixture = struct.pack("<I", len(payload)) + payload
+
+    def worker(command, operation, frames=b""):
+        result = subprocess.run(command + ["catalogue", operation], input=fixture + frames,
+                                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
+        require(result.returncode == 0, "Catalogue transfer worker failed at " + operation)
+        return result.stdout
+
+    requests = worker(source, "send")
+    replies = worker(target, "host", requests)
+    summary = worker(source, "receive", replies).decode("ascii").strip()
+    require(summary == f"CROSS_PASS goals={count} rounds={(count + 3) // 4}", "Incomplete team transfer")
+    return summary
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
@@ -165,12 +183,17 @@ def main():
     payload = (json.dumps(records, separators=(",", ":"), allow_nan=False) + "\n").encode("ascii")
     require(len(payload) < 32 * 1024 * 1024, "Fixture exceeds test budget")
     del records
+    counts = []
     for platform, cmd in (("desktop", desktop), ("android", android)):
         result = subprocess.run(cmd + ["catalogue"], input=payload, cwd=ROOT, stdout=subprocess.PIPE, check=True)
         output = result.stdout.decode("ascii").splitlines()
         require(len(output) == 1 and re.fullmatch(r"CATALOGUE_PASS [a-zA-Z0-9= ]+", output[0]),
                 "Unexpected catalogue result")
         print(platform, output[0], flush=True)
+        counts.append(int(re.search(r"goalRoundTrips=([0-9]+)", output[0])[1]))
+    require(counts[0] == counts[1] and counts[0] > 0, "Inconsistent goal totals")
+    for label, source, target in (("desktop", desktop, android), ("android", android, desktop)):
+        print(label, cross_play(payload, source, target, counts[0]), flush=True)
     print("BOTH_CATALOGUES_PASS")
 
 

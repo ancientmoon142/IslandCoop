@@ -141,13 +141,14 @@ internal static class GameFlow
         void Await(string action, Func<bool> condition)
         {
             var watch = Stopwatch.StartNew();
+            int limit = Tests.TestWait(65, action is "host" or "verify" or "all peers");
             while (true)
             {
                 Update();
                 if (condition())
                     return;
                 Check(!Directory.EnumerateFiles(root, "error-*").Any(), "other device failed at " + action);
-                Check(watch.Elapsed.TotalSeconds < 65, "timeout " + action + " " + Get("Message") + " " + Get("CampMessage"));
+                Check(watch.Elapsed.TotalSeconds < limit, "timeout " + action + " " + Get("Message") + " " + Get("CampMessage"));
                 Thread.Sleep(37);
             }
         }

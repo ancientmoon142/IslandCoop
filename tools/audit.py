@@ -40,6 +40,7 @@ REQUIRED = {
     "Mod/Goals.cs", "Mod/TeamPanel.cs", "Mod/FieldNotes.cs", "Mod/MoreSupplies.cs", "Mod/PerkPlan.cs",
     "Test/Content.cs", "Test/Goals.cs", "Test/FieldNotes.cs", "Test/MoreSupplies.cs", "Test/PerkPlan.cs",
     "docs/CONTENT.md", "docs/RELEASE-NOTES.md",
+    "Test/CatalogueProfiles.cs", "Test/CatalogueTeams.cs",
     "Test/Catalogue.cs", "Test/CatalogueChecks.cs", "Desktop/Tests/Schema.cs",
     "tools/check_content.py", "tools/game_catalogue.py",
 }

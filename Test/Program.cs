@@ -209,6 +209,11 @@ public static partial class Tests
             return;
         }
 #endif
+        if (args.Length == 2 && args[0] == "catalogue")
+        {
+            await CatalogueTeam(args[1]);
+            return;
+        }
         if (args.Length == 1 && args[0] == "catalogue")
         {
             await RunCatalogue();

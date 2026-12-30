@@ -4,11 +4,10 @@ using System.Reflection;
 
 public static partial class Tests
 {
-    static async Task RunCatalogue()
+    static Definition[] LoadCatalogue(string input)
     {
         ResetContent();
         GuideManager.Instance = new GuideManager();
-        string input = Console.ReadLine();
         if (input == null || input.Length > 32 * 1024 * 1024) throw new InvalidDataException();
 #if ISLAND_DESKTOP
         var records = Newtonsoft.Json.JsonConvert.DeserializeObject<Definition[]>(input);
@@ -17,6 +16,12 @@ public static partial class Tests
 #endif
         var objects = records.ToDictionary(r => r.Key, r => r.Model());
         foreach (var item in records) item.Connect(objects);
+        return records;
+    }
+
+    static async Task RunCatalogue()
+    {
+        var records = LoadCatalogue(Console.ReadLine());
         var index = UniqueIDScriptable.AllUniqueObjects;
         var source = typeof(GuideEntry).GetProperty("Source", BindingFlags.NonPublic | BindingFlags.Instance);
         var explain = typeof(Game).GetMethod("Explain", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -150,46 +155,50 @@ public static partial class Tests
         Require(actions == actionCount * 2, "action coverage " + actions + " of " + (actionCount * 2));
         Require(outcomes == resultLinks * 2, "action result coverage " + outcomes + " of " + (resultLinks * 2));
         Require(GameLoad.Instance.Writes == 0 && GameManager.Instance.Calls == 0, "unexpected save or game action");
-        // Exercise the seven fixed IDs one at a time. Model only the two verified
+        // Exercise all fixed supply IDs one at a time. Model only the two verified
         // flags here. The live game has additional exclusion checks.
-        int furniture = 0;
+        int furniture = 0, supplies = 0, blocked = 0;
         var gm = GameManager.Instance;
         var save = GameLoad.Instance;
         var current = game.Read(Job.Work, 0, false);
         for (int slot = 0; slot < Materials.Count; slot++)
         {
-            if (!Materials.Facility(slot)) continue;
-            furniture++;
+            bool facility = Materials.Facility(slot);
+            if (facility) ++furniture;
             gm.AllCards.Clear();
             var model = (CardData)index[Materials.Id(slot)];
             gm.AllCards.Add(new InGameCardBase
             {
                 CardCreationIndex = ++gm.Index, CardModel = model,
-                CurrentSlotInfo = new SlotInfo { SlotType = "Location" }
+                CurrentSlotInfo = new SlotInfo { SlotType = Materials.Type(slot) }
             });
-            Require(game.Observe()?.Buildings != "-", "missing location furniture");
-            Require(!game.Inventory(true).Any(), "furniture in additional warehouse");
+            if (facility) Require(game.Observe()?.Buildings is { } label && label != "-", "missing location furniture");
+            Require(!game.Inventory(true).Any(), "classic item in additional warehouse");
             if (model.UniqueOnBoard || model.UsageDurability.Active)
             {
-                Require(!game.Inventory().Any(), "protected furniture admitted");
+                Require(!game.Inventory().Any(), "protected supply admitted");
+                ++blocked;
                 continue;
             }
             save.AutoSaveGame(false);
             var remove = game.Inspect(slot, Direction.Store);
-            Require(remove.Count == 1, "location not identified");
+            Require(remove.Count == 1, "supply not identified");
             game.Execute(remove, Direction.Store);
             Require(game.Observed(remove, Direction.Store) && game.SaveMove(game.SaveKey, current, slot) == 0,
-                "location removal was not saved");
+                "supply removal was not saved");
             var add = game.Inspect(slot, Direction.Take);
             game.Execute(add, Direction.Take);
             Require(game.Observed(add, Direction.Take) && game.SaveMove(game.SaveKey, current, slot) == 1,
-                "location receipt was not saved");
+                "supply receipt was not saved");
+            ++supplies;
         }
-        Require(furniture == 7, "facility coverage");
+        Require(furniture == 7 && supplies + blocked == Materials.Count, "supply coverage");
+        var profiles = CheckCatalogueProfiles();
         Console.WriteLine("CATALOGUE_PASS registered=" + index.Count + " cards=" + index.Values.OfType<CardData>().Count() +
             " presets=" + choices.Length + " perks=" + perks.Count + " articles=" + articles + " pages=" + pages +
             " stages=" + index.Values.OfType<CardData>().Sum(c => c.BlueprintStages.Length) + " requirements=" + expected +
             " liquids=" + liquids + " languages=2 rows=" + total + " links=" + links + " actions=" + actionCount + " resultLinks=" + resultLinks + " notes=" + noteCount / 2 +
-            " goalRoundTrips=" + goals + " furniture=" + furniture);
+            " goalRoundTrips=" + goals + " furniture=" + furniture + " supplies=" + supplies + " blocked=" + blocked +
+            " profiles=" + profiles.Profiles + " rejections=" + profiles.Rejections);
     }
 }

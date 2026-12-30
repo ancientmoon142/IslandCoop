@@ -100,7 +100,7 @@ bash tools/check.sh --phone
 bash tools/check.sh --all
 ```
 
-同时指定 `CSTI_TEST_APK` 和 `CSTI_PC_MANAGED` 时还会核对原版注册表并在两端模拟手册浏览 不会执行原版程序 已编译两个测试工程时可独立运行
+同时指定 `CSTI_TEST_APK` 和 `CSTI_PC_MANAGED` 时还会核对原版注册表 在两端模拟手册浏览 同名自建角色存档检查和四人队伍数据互读 不会执行原版程序 已编译两个测试工程时可独立运行
 
 ```sh
 python3 tools/check_content.py "$CSTI_TEST_APK" "$CSTI_PC_MANAGED"
