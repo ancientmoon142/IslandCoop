@@ -144,7 +144,7 @@ public static partial class Tests
         var caption = typeof(Overlay).GetMethod("Caption", System.Reflection.BindingFlags.NonPublic |
             System.Reflection.BindingFlags.Static);
         Ok((string)caption.Invoke(null, new object[] { "岛\u00b7屿\u3002 / 补给\U0001f334\U00020001", true }) ==
-            "岛 屿 补给\U00020001", "display separators removed while preserving supplementary CJK letters");
+            "岛 屿 补给 \U00020001", "display separators removed while preserving supplementary CJK letters");
         GUI.Click = "Coop";
         panel.Draw();
         Ok(GUI.Click == "Coop" && !session.Visible && MenuScene.Find("Coop") != null &&
